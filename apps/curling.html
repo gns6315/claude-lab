@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>토너먼트 대진표</title>
+<style>
+  :root{
+    --bg:#eaf3fa; --card:#fff; --ink:#1d3557; --muted:#5b6b80; --line:#d5e2ee;
+    --red:#d62839; --yellow:#f2b705; --blue:#2a6fdb; --green:#1f9d55; --soft:#f4f8fc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+  body.big{font-size:20px}
+  header{background:var(--ink);color:#fff;padding:.7em 1.2em;display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+  header h1{font-size:1.25em;margin:0 1em 0 0;display:flex;align-items:center;gap:.4em}
+  .evname{background:#ffffff1f;color:#ffd84d;border:1px dashed #ffffff66;font-size:.8em;font-weight:700;padding:.2em .7em}
+  .tools{margin-left:auto;display:flex;gap:.4em;flex-wrap:wrap}
+  .tools button{background:#ffffff1f;color:#fff;border:1px solid #ffffff40}
+  nav#tabs{display:flex;gap:.4em;flex-wrap:wrap;padding:.7em 1.2em;background:#fff;border-bottom:1px solid var(--line)}
+  nav#tabs button{border-radius:999px}
+  nav#tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  nav#tabs .inter{background:#fff7d6;border-color:var(--yellow)}
+  nav#tabs .inter.on{background:var(--yellow);color:var(--ink)}
+  main{max-width:1200px;margin:0 auto;padding:1em 1.2em 4em}
+  button{font:inherit;padding:.45em .9em;border-radius:.5em;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{filter:brightness(.96)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+  button.ghost{background:transparent}
+  button.small{font-size:.85em;padding:.3em .7em}
+  input,select,textarea{font:inherit;padding:.4em .55em;border:1px solid var(--line);border-radius:.45em;background:#fff;color:var(--ink)}
+  textarea{width:100%;resize:vertical}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:.9em;padding:1em 1.1em;margin-bottom:1em;box-shadow:0 1px 3px #1d355712}
+  h2{font-size:1.3em;margin:.2em 0 .6em}
+  h3{font-size:1.05em;margin:0}
+  .muted{color:var(--muted)}
+  .hint{background:var(--soft);border-radius:.6em;padding:.7em .9em;margin:.7em 0;line-height:1.6}
+  .warn{color:var(--red);font-weight:700}
+  .ok{color:var(--green);font-weight:700}
+  .row{display:flex;gap:.6em;flex-wrap:wrap;align-items:center}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8em;margin:.8em 0}
+  .grid3 label{display:flex;flex-direction:column;gap:.3em;font-weight:600}
+  .steps{display:flex;gap:.3em;flex-wrap:wrap;margin-bottom:1em}
+  .steps button{border-radius:.5em}
+  .steps button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .steps button.done::after{content:" ✔";color:var(--green)}
+  .steps button.on.done::after{color:#fff}
+  .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1em}
+  .group{margin:0}
+  .ghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5em;gap:.5em}
+  .gstat{font-size:.85em}
+  table{border-collapse:collapse;width:100%}
+  .group th{font-size:.78em;color:var(--muted);text-align:left;font-weight:600;padding:.2em .3em}
+  .group td{padding:.3em .3em;border-top:1px solid var(--line)}
+  .group td.rk{width:2.2em;text-align:center;font-weight:800}
+  .group td.nm{font-weight:600;word-break:keep-all}
+  .group input.sc{width:4.2em}
+  .group input.tb{width:4.6em;display:none;border-color:var(--yellow);background:#fffbea}
+  .group .tbc.show input.tb{display:inline-block}
+  .group th.tbh{visibility:hidden}
+  .group.hastb th.tbh{visibility:visible}
+  .group td.tag{font-size:.85em;font-weight:700;color:var(--green);white-space:nowrap;text-align:right}
+  .group tr.adv td{background:#eafaf0}
+  .group tr.out td.nm,.group tr.out td.rk{color:#9aa7b6}
+  .group tr.r1 td.rk{color:var(--red)}
+  .swap{padding:.15em .5em;border-style:dashed}
+  .group input.bad{border-color:var(--red);background:#ffecee}
+  .group input.rkin{width:3.4em;text-align:center;font-weight:700}
+  .modebar{display:inline-flex;align-items:center;gap:0;margin-top:.7em;border:1px solid var(--line);border-radius:.6em;overflow:hidden;background:var(--soft)}
+  .modebar span{padding:.35em .8em;font-size:.88em;color:var(--muted);font-weight:700}
+  .modebar button{border:0;border-left:1px solid var(--line);border-radius:0;padding:.35em 1.1em;background:#fff}
+  .modebar button.on{background:var(--blue);color:#fff;font-weight:800}
+  .swap.sel{background:var(--yellow);border-color:var(--yellow)}
+  .footer{position:sticky;bottom:0;background:#fffffff2;border:1px solid var(--line);border-radius:.9em;padding:.8em 1em;margin-top:1em;display:flex;gap:.8em;align-items:center;flex-wrap:wrap;box-shadow:0 -2px 10px #1d355714}
+  .footer .fmsg{flex:1;min-width:200px}
+  .chips{display:flex;flex-wrap:wrap;gap:.35em}
+  .chip{padding:.25em .65em;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:.92em}
+  button.chip.off{text-decoration:line-through;opacity:.5}
+  .draft{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.7em;margin:.7em 0}
+  .draft .card{margin:0;padding:.7em .8em}
+  .dm-box{cursor:default;transition:box-shadow .15s,border-color .15s}
+  .dm-box.dm-can{cursor:pointer;border:2px dashed var(--blue)}
+  .dm-box.dm-can:hover{box-shadow:0 0 0 .25em #2a6fdb33;background:#f3f8ff}
+  .dm-un{background:#fff8e6;border-color:var(--yellow)}
+  .chip.dm{cursor:pointer}
+  .chip.dm.sel{background:var(--yellow);border-color:#c99700;font-weight:800;transform:scale(1.06)}
+  .dm-add{border:2px dashed var(--line);color:var(--muted);font-weight:700;min-height:4em;background:transparent}
+  .podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1em}
+  .seed{text-align:center;padding:1.4em 1em;border-radius:1em;background:#fff;border:2px solid var(--line)}
+  .seed .no{font-size:1em;font-weight:800;color:var(--muted)}
+  .seed .who{font-size:1.8em;font-weight:800;margin-top:.3em}
+  .seed.s1{border-color:var(--yellow);background:#fff9e0}
+  .seed.s1 .no{color:#b58500}
+  .seed.s2{border-color:#a9b6c4}
+  .seed.s3{border-color:#d49a6a}
+  table.list th,table.list td{border:1px solid var(--line);padding:.5em .6em;text-align:center}
+  table.list th{background:var(--soft)}
+  table.list td.l{text-align:left;font-weight:700}
+  .empty{text-align:center;padding:3em 1em}
+  dialog.uibox{border:0;border-radius:.9em;padding:1.2em 1.3em;max-width:min(30em,92vw);box-shadow:0 10px 40px #0004;color:var(--ink)}
+  dialog.uibox::backdrop{background:#1d355766}
+  dialog.uibox p{margin:0;white-space:pre-line;line-height:1.6}
+  dialog.uibox input{width:100%;margin-top:.7em}
+  /* 예시 보기 */
+  #demoBar:empty{display:none}
+  #demoBar{position:sticky;top:0;z-index:20;background:repeating-linear-gradient(-45deg,#5b2a86,#5b2a86 14px,#6a3596 14px,#6a3596 28px);color:#fff;padding:.6em 1.2em;display:flex;flex-wrap:wrap;gap:.5em;align-items:center;box-shadow:0 2px 8px #0003}
+  #demoBar b{font-size:1.05em;margin-right:.4em}
+  #demoBar .msg{font-size:.88em;opacity:.9;margin-right:auto}
+  #demoBar button{background:#fff;color:#5b2a86;border:0;font-weight:700}
+  #demoBar button.end{background:#ffd84d;color:#3a1a57}
+  #demoBar button:disabled{opacity:.5}
+  body.demo header{background:#3a1a57}
+  .running #app,.running nav#tabs,.running header .tools{pointer-events:none}
+  .running nav#tabs,.running header .tools{opacity:.6}
+  /* 대진표 (어두운 대진표 화면) */
+  .bk-shell{background:#14191d;border-radius:1em;padding:.4em .4em .6em;color:#e6edf3;position:relative}
+  .bk-shell:fullscreen{border-radius:0;padding:1.5em;overflow:auto}
+  .bk-wrap{position:relative;overflow:auto;padding:1em .6em 1.4em}
+  .bk-lines{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+  .bk-lines path{fill:none;stroke:#4a5560;stroke-width:1.6}
+  .bk-lines path.on{stroke:#5fd0c4;stroke-width:2.6}
+  .bk{display:grid;grid-template-columns:repeat(4,13em);column-gap:3.2em;justify-content:center;position:relative;z-index:1;font-size:calc(1em * var(--z,1))}
+  .bk-col{display:flex;flex-direction:column;justify-content:space-around;gap:1em}
+  .bk-head{text-align:center;font-weight:800;font-size:.8em;letter-spacing:.12em;color:#9aa5b1;padding-bottom:.6em;margin-bottom:1em;border-bottom:2px solid #2c353d}
+  .bk-head.live{color:#fff;border-bottom-color:#5fd0c4}
+  .bk-head.live::after{content:" ● 진행 중";color:#ff6b6b;letter-spacing:0;font-size:.9em}
+  .bk-box{display:flex;flex-direction:column;gap:.35em}
+  .bk-box .t{font-size:.72em;font-weight:700;color:#9aa5b1;display:flex;justify-content:space-between;padding:0 .2em}
+  .bk-row{display:flex;align-items:center;gap:.55em;height:2.2em;padding:0 .7em;border-radius:.3em;background:#264653;border-left:.25em solid var(--c);font-weight:700;color:#fff;font-size:.92em}
+  .bk-row .no{font-size:.78em;font-weight:800;color:#b8c6cf;min-width:1.9em}
+  .bk-row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bk-row .s{font-size:.8em;color:#b8c6cf;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bk-row.empty{background:transparent;border:1px solid #3a444d;border-left:.25em solid #3a444d;color:#7d8893}
+  .bk-row .q{display:inline-flex;width:1.25em;height:1.25em;border:1.5px solid #7d8893;border-radius:50%;align-items:center;justify-content:center;font-size:.75em;font-weight:800}
+  .bk-row.win{background:#2a9d8f}
+  .bk-row.win .s{color:#fff;font-weight:800}
+  .bk-row.lose{background:#1f262c;color:#6c7782;text-decoration:line-through}
+  .bk-row.lose .no,.bk-row.lose .s{color:#6c7782}
+  .bk-seeds .bk-row{height:2.5em;font-size:1em}
+  .medal{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;font-size:.78em;font-weight:800;color:#14191d}
+  .bk-tools{display:flex;justify-content:flex-end;align-items:center;gap:.5em;padding:.2em .6em;font-size:.85em;color:#9aa5b1}
+  .bk-tools button{background:#232b31;color:#e6edf3;border:1px solid #3a444d;padding:.25em .65em}
+  .bk-tools input[type=range]{width:7em;accent-color:#5fd0c4}
+  .bk-note{display:flex;gap:1em;flex-wrap:wrap;font-size:.82em;color:#9aa5b1;padding:0 .8em}
+  .bk-note i{display:inline-block;width:2em;height:0;border-top:3px solid #5fd0c4;vertical-align:middle;margin-right:.3em}
+  .bk-note i.d{border-top:2px solid #4a5560}
+  @media print{header .tools,nav#tabs,.footer button,.steps{display:none}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏆 토너먼트 대진표 <button class="evname" data-act="evName" title="경기 이름 바꾸기"></button></h1>
+  <div class="tools">
+    <button data-act="demo" id="demoBtn">🧪 예시 보기</button>
+    <button data-act="full">⛶ 전체 화면</button>
+    <button data-act="big">글씨 크게</button>
+    <button data-act="print">인쇄</button>
+    <button data-act="xls">📂 엑셀 명단</button>
+    <input type="file" id="xlsFile" accept=".xlsx,.csv" hidden>
+    <button data-act="export">백업 저장</button>
+    <button data-act="import">백업 불러오기</button>
+    <input type="file" id="importFile" accept=".json" hidden>
+  </div>
+</header>
+<div id="demoBar"></div>
+<nav id="tabs"></nav>
+<main id="app"></main>
+
+<script>
+const KEY = 'magnetCurling.v1';
+let S = load();
+let swapSel = null;
+let dmSel = null; // 모둠 직접 편성에서 고른 학생
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && Array.isArray(s.classes)){
+      if(s.eventName===undefined && s.classes.length) s.eventName='자석 컬링'; // 이름 바꾸기 전 기록은 자석 컬링 대회
+      return s;
+    }
+  }catch(e){}
+  return {classes:[], cur:null, view:'class', inter:{}, big:false};
+}
+let DEMO = false;   // 예시 보기 중이면 true: 아무것도 저장하지 않음 (실제 기록 보호)
+let demoRun = 0;    // 자동 진행 중단용 번호
+function save(){ if(DEMO) return; localStorage.setItem(KEY, JSON.stringify(S)); }
+const uid = () => Math.random().toString(36).slice(2,9);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => (v===''||v==null||isNaN(Number(v))) ? null : Number(v);
+const cur = () => S.classes.find(c => c.id === S.cur);
+// 확인 창 대신 화면 안 창 (온라인 페이지에서는 alert·confirm·prompt가 열리지 않아요)
+function uiBox(msg, {input=null, cancel=true}={}){
+  return new Promise(done=>{
+    const d=document.createElement('dialog'); d.className='uibox';
+    d.innerHTML=`<p></p>${input!==null?'<input>':''}<div class="row" style="justify-content:flex-end;margin-top:.9em">${cancel?'<button value="no">취소</button>':''}<button class="primary" value="ok">확인</button></div>`;
+    d.querySelector('p').textContent=msg;
+    const inp=d.querySelector('input'); if(inp) inp.value=input;
+    const finish=ok=>{ d.close(); d.remove(); done(inp ? (ok?inp.value:null) : ok); };
+    d.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) finish(b.value==='ok'); });
+    d.addEventListener('cancel',e=>{ e.preventDefault(); finish(false); }); // Esc
+    if(inp) inp.addEventListener('keydown',e=>{ if(e.key==='Enter') finish(true); });
+    document.body.append(d); d.showModal(); (inp||d.querySelector('.primary')).focus();
+  });
+}
+const ask = msg => uiBox(msg);
+const askText = (msg, def) => uiBox(msg, {input:def});
+const say = msg => uiBox(msg, {cancel:false});
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function deal(list,G){ const o=Array.from({length:G},()=>[]); list.forEach((p,i)=>o[i%G].push(p)); return o; }
+function chunk(list,G){ const o=[]; const base=Math.floor(list.length/G), extra=list.length%G; let k=0;
+  for(let i=0;i<G;i++){ const n=base+(i<extra?1:0); o.push(list.slice(k,k+n)); k+=n; } return o; }
+function snake(list,G){ const o=Array.from({length:G},()=>[]);
+  list.forEach((p,i)=>{ const row=Math.floor(i/G), col=i%G; o[row%2===0?col:G-1-col].push(p); }); return o; }
+function parseRoster(text){
+  const names = String(text||'').split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+  const seen={}; return names.map(n=>{ if(seen[n]){ seen[n]++; return `${n}(${seen[n]})`; } seen[n]=1; return n; });
+}
+// mode: 'score'(점수 입력) 또는 'rank'(등수 입력). 새 경기는 마지막에 고른 방식으로 시작
+function mkGroup(name, players, adv, strict, kind){ return {name, players, scores:{}, ranks:{}, tb:{}, adv, strict:!!strict, kind:kind||'', mode:S.inputMode||'score'}; }
+const isRankMode = g => g.mode==='rank';
+const valMap = g => isRankMode(g) ? (g.ranks=g.ranks||{}) : g.scores;
+
+/* ---------- 순위 계산 ---------- */
+function rankGroup(g){
+  const rk=isRankMode(g), n=g.players.length;
+  // 등수 모드는 '1등 = 가장 큰 값'이 되도록 음수로 바꿔 같은 방식으로 정렬
+  const rows = g.players.map((p,i)=>{
+    const raw=num(valMap(g)[p]);
+    const bad = rk && raw!==null && (!Number.isInteger(raw) || raw<1 || raw>n);
+    return {p,i,raw,bad,s: raw===null||bad ? null : (rk?-raw:raw), t:num(g.tb[p])};
+  });
+  const filled = rows.length>0 && rows.every(r=>r.s!==null);
+  rows.sort((a,b)=>((b.s??-1e9)-(a.s??-1e9)) || ((b.t??0)-(a.t??0)) || (a.i-b.i));
+  const same=(a,b)=>a.s===b.s && (a.t??0)===(b.t??0);
+  rows.forEach((r,k)=>{ r.rank = (k>0 && same(r,rows[k-1])) ? rows[k-1].rank : k+1; });
+  const adv = g.adv;
+  rows.forEach((r,k)=>{
+    r.dup = rows.some(o=>o!==r && same(o,r));
+    const idx = rows.map((o,j)=>o.s===r.s?j:-1).filter(j=>j>=0);
+    const scoreTie = r.s!==null && idx.length>1;
+    r.tbShow = scoreTie && (g.strict || (Math.min(...idx)<adv && Math.max(...idx)>=adv));
+  });
+  let block=false;
+  if(filled){
+    if(g.strict) block = rows.some(r=>r.dup);
+    else if(adv>0 && adv<rows.length) block = same(rows[adv-1], rows[adv]);
+  }
+  rows.forEach((r,k)=>r.adv = filled && !block && k<adv);
+  return {rows, filled, block, rk, bad:rows.some(r=>r.bad)};
+}
+const showVal = (x, rk) => x.raw===null ? '' : rk ? `${x.raw}등` : `${x.raw}점`;
+function qualifiersOf(round){
+  const q=[], rest=[];
+  round.groups.forEach(g=>{ rankGroup(g).rows.forEach((x,k)=>(k<g.adv?q:rest).push({p:x.p,pos:k,s:x.s??0,t:x.t??0})); });
+  const ord=(a,b)=>a.pos-b.pos || b.s-a.s || b.t-a.t;
+  return {q:q.sort(ord).map(x=>x.p), rest:rest.sort(ord).map(x=>x.p)};
+}
+
+/* ---------- 라운드 생성 ---------- */
+function makeMainRound(c, quals){
+  c.mainSize = 16;
+  const lists = spreadOrigins(c, snake(quals, 4));
+  const groups = lists.map((ps,i)=>mkGroup(`${'ABCD'[i]}조`,ps,2,false,'main'));
+  return {type:'main', label:'16강', groups, quals, first:true, confirmed:false};
+}
+// 같은 예선 모둠 학생끼리 16강 같은 조에 몰리지 않도록, 같은 줄(실력 비슷한 자리)끼리 맞바꿔 고르게 나눔
+function spreadOrigins(c, lists){
+  const pre=c.rounds?.[0]?.type==='prelim' ? c.rounds[0] : null; if(!pre) return lists;
+  const origin={}; pre.groups.forEach((g,gi)=>g.players.forEach(p=>origin[p]=gi));
+  const clash=l=>{ let k=0; for(let i=0;i<l.length;i++) for(let j=i+1;j<l.length;j++) if(origin[l[i]]===origin[l[j]]) k++; return k; };
+  const total=()=>lists.reduce((a,l)=>a+clash(l),0);
+  for(let pass=0; pass<4; pass++){
+    let improved=false;
+    for(let a=0;a<lists.length;a++) for(let b=a+1;b<lists.length;b++)
+      for(let r=0;r<Math.min(lists[a].length,lists[b].length);r++){
+        const before=total(); [lists[a][r],lists[b][r]]=[lists[b][r],lists[a][r]];
+        if(total()<before) improved=true; else [lists[a][r],lists[b][r]]=[lists[b][r],lists[a][r]];
+      }
+    if(!improved) break;
+  }
+  return lists;
+}
+function nextFromMain(round){
+  const t = round.groups.map(g=>rankGroup(g).rows.slice(0,2).map(x=>x.p));
+  if(t.length===4){
+    return {type:'main', label:'8강', confirmed:false, groups:[
+      mkGroup('1조',[t[0][0],t[1][1],t[2][0],t[3][1]],2,false,'main'),
+      mkGroup('2조',[t[1][0],t[0][1],t[3][0],t[2][1]],2,false,'main')]};
+  }
+  return {type:'final', label:'결승', confirmed:false, groups:[mkGroup('결승 조',[t[0][0],t[1][0],t[0][1],t[1][1]],4,true,'final')]};
+}
+function rebuildRep(rd){
+  const players = rd.pool.filter(p=>!rd.excluded.includes(p));
+  const G = players.length<=6 ? 1 : Math.max(1, Math.min(rd.need, Math.ceil(players.length/4)));
+  rd.groupCount = G;
+  const base=Math.floor(rd.need/G), extra=rd.need%G;
+  rd.groups = snake(players,G).map((ps,i)=>mkGroup(G>1?`부활 ${i+1}조`:'패자부활전 조', ps, base+(i<extra?1:0), false, 'rep'));
+}
+function hasScores(rd){ return rd.groups.some(g=>[...Object.values(g.scores),...Object.values(g.ranks||{})].some(v=>v!==''&&v!=null)); }
+function modeToggle(m, act, extra=''){
+  return `<div class="modebar"><span>입력 방식</span>
+    <button class="${m!=='rank'?'on':''}" data-act="${act}" data-m="score" ${extra}>점수</button>
+    <button class="${m==='rank'?'on':''}" data-act="${act}" data-m="rank" ${extra}>등수</button></div>`;
+}
+
+function roundReady(c, ri){
+  const rd=c.rounds[ri]; const res=rd.groups.map(rankGroup);
+  if(rd.type==='rep'){
+    const total=rd.groups.reduce((a,g)=>a+g.players.length,0);
+    if(total<rd.need) return {ok:false,msg:`<span class="warn">참가자(${total}명)가 남은 자리(${rd.need}자리)보다 적어요.</span>`};
+    const sum=rd.groups.reduce((a,g)=>a+g.adv,0);
+    if(sum!==rd.need) return {ok:false,msg:`<span class="warn">조별 진출 수 합계(${sum})가 남은 자리(${rd.need})와 달라요.</span>`};
+    if(rd.groups.some(g=>g.adv>g.players.length)) return {ok:false,msg:`<span class="warn">진출 수가 조 인원보다 많은 조가 있어요.</span>`};
+  }
+  const unfilled=res.filter(x=>!x.filled).length, blocked=res.filter(x=>x.block).length;
+  const word = rd.groups.every(isRankMode) ? '등수' : '점수';
+  if(res.some(x=>x.bad)) return {ok:false,msg:`<span class="warn">⚠ 등수는 1부터 조 인원 수까지의 숫자로 넣어 주세요.</span>`};
+  if(unfilled) return {ok:false,msg:`${word} 입력이 남은 조: <b>${unfilled}개</b>`};
+  if(blocked) return {ok:false,msg:`<span class="warn">⚠ ${word==='등수'?'같은 등수':'동점'}이라 순위를 가릴 수 없는 조가 ${blocked}개 있어요. 노란 '결정전' 칸에 점수를 넣어 주세요.</span>`};
+  if(rd.type==='prelim'){
+    const direct=rd.groups.reduce((a,g)=>a+Math.min(g.adv,g.players.length),0);
+    if(direct>c.mainSize) return {ok:false,msg:`<span class="warn">바로 진출 ${direct}명이 본선 ${c.mainSize}명보다 많아요.</span>`};
+    const need=c.mainSize-direct;
+    return {ok:true,msg: need>0 ? `<span class="ok">바로 진출 ${direct}명</span> · 남은 <b>${need}자리</b>는 패자부활전으로 채웁니다.` : `<span class="ok">바로 진출 ${direct}명으로 본선이 꽉 찼어요.</span>`};
+  }
+  if(rd.type==='final') return {ok:true,msg:'<span class="ok">결승 순위가 정해졌어요.</span> 확정하면 1~4시드가 결정됩니다.'};
+  return {ok:true,msg:'<span class="ok">모든 조의 순위가 정해졌어요.</span>'};
+}
+function confirmRound(c, ri){
+  const rd=c.rounds[ri]; if(!roundReady(c,ri).ok) return;
+  let next=null;
+  if(rd.type==='prelim'){
+    const {q,rest}=qualifiersOf(rd); const need=16-q.length;
+    if(need>0){
+      const rests=rd.groups.map(g=>rankGroup(g).rows.slice(g.adv).map(x=>x.p));
+      const pick=repPick(rests, rd.groups.map(g=>g.players.length), need);
+      const pool=pick.concat(rest.filter(p=>!pick.includes(p)));
+      next={type:'rep',label:'패자부활전',need,pool,excluded:pool.filter(p=>!pick.includes(p)),groupCount:1,prelimQ:q,groups:[],confirmed:false};
+      rebuildRep(next);
+    } else next=makeMainRound(c,q);
+  } else if(rd.type==='rep'){
+    next=makeMainRound(c, rd.prelimQ.concat(qualifiersOf(rd).q));
+  } else if(rd.type==='main'){
+    next=nextFromMain(rd);
+  }
+  rd.confirmed=true;
+  c.rounds.splice(ri+1);
+  if(next) c.rounds.push(next);
+  c.step = ri+2;
+  save(); view(); window.scrollTo(0,0);
+}
+function seedsOf(c){
+  const f=c.rounds[c.rounds.length-1];
+  if(!f||f.type!=='final'||!f.confirmed) return null;
+  return rankGroup(f.groups[0]).rows.map(x=>x.p);
+}
+
+/* ---------- 화면 ---------- */
+function renderTabs(){
+  document.body.classList.toggle('big', !!S.big);
+  document.getElementById('tabs').innerHTML =
+    S.classes.map(c=>`<button data-act="tab" data-id="${c.id}" class="${S.view==='class'&&S.cur===c.id?'on':''}">${esc(c.name)}${seedsOf(c)?' ✔':''}</button>`).join('')
+    + `<button data-act="addClass">+ 반 추가</button>`
+    + `<button data-act="inter" class="inter ${S.view==='inter'?'on':''}">🏆 반 대항전</button>`;
+}
+function view(){
+  if(!cur() && S.classes.length) S.cur=S.classes[0].id;
+  renderTabs(); renderDemoBar();
+  document.querySelector('[data-act=big]').textContent = S.big ? '글씨 보통' : '글씨 크게';
+  document.querySelector('.evname').textContent = S.eventName ? S.eventName+' ✎' : '+ 경기 이름 적기';
+  document.title = S.eventName ? `${S.eventName} 토너먼트 대진표` : '토너먼트 대진표';
+  const app=document.getElementById('app');
+  const c=cur();
+  if(S.view==='inter') app.innerHTML=renderInter();
+  else if(!c) app.innerHTML=`<div class="card empty"><h2>반을 추가해서 시작하세요</h2><p class="muted">반마다 예선 → (패자부활전) → 16강 → 8강 → 결승을 치러 1~4시드 대표를 뽑고,<br>반 대항전에서 같은 시드끼리 겨룹니다. 4명이 한 판에 겨루는 경기라면 무엇이든 쓸 수 있어요.<br>맨 위 <b>'+ 경기 이름 적기'</b>를 눌러 대회 이름(예: 자석 컬링)을 적어 보세요.</p><div class="row" style="justify-content:center"><button class="primary" data-act="addClass">+ 반 추가</button><button data-act="xls">📂 엑셀 명단 불러오기</button><button data-act="demo">🧪 예시로 먼저 돌려보기</button></div></div>`;
+  else app.innerHTML=renderClass(c);
+  document.querySelectorAll('.group').forEach(updateCard);
+  updateFooter();
+  requestAnimationFrame(drawBrackets);
+}
+function renderClass(c){
+  const steps=[{label:'참가자·모둠',done:c.rounds.length>0}].concat(c.rounds.map(r=>({label:r.label,done:r.confirmed})));
+  const seeds=seedsOf(c); if(seeds) steps.push({label:'🏅 결과',done:false});
+  const hasBk=c.rounds.some(r=>r.label==='16강');
+  if(hasBk) steps.push({label:'🗺 대진표',done:false});
+  c.step=Math.max(0,Math.min(c.step||0,steps.length-1));
+  if(hasBk && c.step===steps.length-1){
+    const navB=`<div class="steps">${steps.map((s,i)=>`<button data-act="step" data-i="${i}" class="${i===c.step?'on':''} ${s.done?'done':''}">${i+1}. ${esc(s.label)}</button>`).join('')}</div>`;
+    return navB+`<div class="card"><h2>${evPrefix()}${esc(c.name)} 대진표</h2>${bracketHTML(c)}</div>`;
+  }
+  const nav=`<div class="steps">${steps.map((s,i)=>`<button data-act="step" data-i="${i}" class="${i===c.step?'on':''} ${s.done?'done':''}">${i+1}. ${esc(s.label)}</button>`).join('')}</div>`;
+  let body;
+  if(c.step===0) body=renderSetup(c);
+  else if(c.step<=c.rounds.length) body=renderRound(c,c.step-1);
+  else body=renderResult(c,seeds);
+  return nav+body;
+}
+function renderSetup(c){
+  const locked=c.rounds.length>0, dis=locked?'disabled':'';
+  return `<section class="card">
+    <h2>${esc(c.name)} 참가자</h2>
+    <div class="grid3">
+      <label>반 이름 <input id="clsName" value="${esc(c.name)}"></label>
+      <label>예선 모둠 수 <span class="row" style="flex-wrap:nowrap"><input id="gc" type="number" min="1" max="16" style="width:6em" value="${plan(c).G}" ${dis}>${c.gcAuto===false&&!locked?'<button class="small" data-act="gcAuto">자동</button>':'<span class="muted" style="font-weight:400">자동 (모둠당 약 4명)</span>'}</span></label>
+    </div>
+    ${locked?'':`<div class="row" style="margin-bottom:.6em"><button class="primary" data-act="xls">📂 엑셀 명단 불러오기</button><span class="muted">'이름'(또는 '성명') 열이 있는 .xlsx / .csv · '반' 열이 있으면 여러 반을 한 번에, '모둠' 열이 있으면 그 모둠대로 편성해요</span></div>`}
+    <label><b>학생 이름</b> <span class="muted">(직접 입력할 때: 한 줄에 한 명, 또는 쉼표로 구분)</span>
+    <textarea id="roster" rows="8" ${dis} placeholder="김하늘&#10;이바다&#10;박구름">${esc(c.rosterText||'')}</textarea></label>
+    <div id="setupDyn">${renderSetupDyn(c)}</div>
+  </section>
+  <div class="row"><button class="ghost small" data-act="delClass">이 반 삭제</button></div>`;
+}
+/* 인원에 맞춰 예선·패자부활전 자동 계획 (본선은 항상 16강) */
+// 모둠 인원 - 2명이 바로 진출 (4명 모둠 → 2명, 5명 모둠 → 3명). 16명을 넘으면 큰 모둠부터 1명씩 줄임
+function advFor(sizes){
+  const a=sizes.map(s=>Math.max(1,s-2)); let d=a.reduce((x,y)=>x+y,0);
+  while(d>16){ const i=a.indexOf(Math.max(...a)); if(a[i]<=1) break; a[i]--; d--; }
+  return a;
+}
+// 패자부활전 참가자: 4명 모둠 3등 우선 → 부족하면 다른 모둠 차순위 → 그다음 순위 …
+function repPick(groupRests, sizes, need){
+  // groupRests[i] = i모둠 탈락자(순위순)
+  const pick=[], take=(arr)=>arr.forEach(p=>{ if(p!=null && !pick.includes(p)) pick.push(p); });
+  take(groupRests.map((r,i)=>sizes[i]===4?r[0]:null));
+  if(pick.length<=need) take(groupRests.map(r=>r[0]));
+  for(let lv=1; pick.length<=need && groupRests.some(r=>r.length>lv); lv++) take(groupRests.map(r=>r[lv]));
+  return pick;
+}
+function plan(c){
+  const n=c.roster.length;
+  const mode = n<8 ? 'few' : n<=16 ? 'direct' : 'prelim';
+  let G;
+  const manual = mode==='prelim' && c.draft && c.draft.length>0; // 편성된 모둠이 있으면 실제 인원 기준
+  if(manual) G=c.draft.length;
+  else if(c.gcAuto===false) G=Math.max(1,Math.min(16,n||1,c.groupCount|0||1));
+  else {
+    // 4~5명 모둠으로 나누면서 바로 진출 인원이 16명에 가장 가깝게.
+    // 단, '4명 모둠 3등끼리 패자부활전'이 가능한(4명 모둠 수 > 남은 자리) 편성을 먼저 고름
+    let best=null, bestKey=null;
+    for(let g=Math.ceil(n/5); g<=Math.floor(n/4); g++){
+      const d=n-2*g; if(d>16) continue;
+      const four=g-(n-4*g), ok=four>16-d ? 1 : 0, key=ok*100+d;
+      if(best===null || key>bestKey){ best=g; bestKey=key; }
+    }
+    G = best ?? Math.max(1,Math.min(16,Math.floor(n/4)||1));
+  }
+  const sizes=manual ? c.draft.map(a=>a.length) : chunk(Array(n).fill(0),G).map(a=>a.length);
+  const advs=advFor(sizes), direct=advs.reduce((x,y)=>x+y,0), need=Math.max(0,16-direct);
+  let repN=0, repDesc='';
+  if(mode==='prelim' && need>0){
+    const rests=sizes.map((s,i)=>Array.from({length:s-advs[i]},(_,k)=>`${i}:${k}`));
+    const pick=repPick(rests,sizes,need); repN=pick.length;
+    const four=pick.filter(id=>{const [i,k]=id.split(':').map(Number); return k===0&&sizes[i]===4;}).length, others=pick.length-four;
+    repDesc = !others ? `4명 모둠 3등 ${four}명` : four ? `4명 모둠 3등 ${four}명 + 다른 모둠 차순위 ${others}명` : `각 모둠 차순위 ${others}명`;
+    repDesc += pick.length<=6 ? '이 한 판 겨뤄' : `이 ${Math.min(need,Math.ceil(pick.length/4))}개 조로 나뉘어 겨뤄`;
+  }
+  return {n,G,sizes,advs,direct,need,mode,repN,repDesc};
+}
+// 지금 편성과 상관없이 학생 수로 계산한 모둠 수
+const autoG = c => plan({...c, draft:null}).G;
+function autoDraft(c){ c.draft = plan({...c,draft:null}).mode==='prelim' ? deal(shuffle(c.roster), autoG(c)) : null; dmSel=null; }
+// '4명 모둠 → 상위 2명, 5명 모둠 → 상위 3명' 같은 설명
+function advText(sizes, advs){
+  const m={}; sizes.forEach((s,i)=>{ m[s]=advs[i]; });
+  return Object.keys(m).sort((a,b)=>a-b).map(s=>`${s}명 모둠은 상위 ${m[s]}명`).join(', ');
+}
+function renderSetupDyn(c){
+  const P=plan(c), {n,G}=P, locked=c.rounds.length>0;
+  let msg=`총 <b>${n}명</b>`;
+  if(P.mode==='few') msg+=`<br><span class="warn">16강을 하려면 최소 8명이 필요해요.</span>`;
+  else if(P.mode==='direct') msg+=` → 예선 없이 <b>모두 16강</b>에 바로 올라가요.${n<16?` (빈 자리 ${16-n}개는 3명 조로 진행: 3명 조도 상위 2명 진출)`:''}`;
+  else {
+    const kinds={}; P.sizes.forEach((s,i)=>{ const k=`${s}명 모둠|${P.advs[i]}`; kinds[k]=(kinds[k]||0)+1; });
+    msg+=` · <b>${G}개 모둠</b> (${Object.entries(kinds).map(([k,v])=>{const [a,b]=k.split('|');return `${a} ${v}개 → 상위 ${b}명`;}).join(', ')}) → 바로 진출 <b>${P.direct}명</b>`;
+    msg+= P.need>0 ? `<br>16강 남은 <b>${P.need}자리</b>는 <b>패자부활전</b>으로 자동으로 채워요: ${P.repDesc} 상위 ${P.need}명 진출` : ` → 16강 16명이 딱 맞아요 (패자부활전 없음).`;
+  }
+  msg+=`<br><span class="muted">본선: 16강(4명×4조, 조별 상위 2명) → 8강(2조, 조별 상위 2명) → 결승(4명) → 1~4시드</span>`;
+  let html=`<div class="hint">${msg}</div>`;
+  if(locked){
+    html+=`<div class="hint">경기가 시작되어 참가자·모둠을 바꿀 수 없어요. <button class="small" data-act="resetRounds">처음부터 다시 하기</button></div>`;
+    if(c.rounds[0].type==='prelim') html+=`<div class="draft">${c.rounds[0].groups.map((g,i)=>`<div class="card"><h3>${i+1}모둠 <span class="muted">(${g.players.length}명)</span></h3><div class="chips" style="margin-top:.4em">${g.players.map(p=>`<span class="chip">${esc(p)}</span>`).join('')}</div></div>`).join('')}</div>`;
+    return html;
+  }
+  if(P.mode==='direct') return html+`<div class="row"><button class="primary" data-act="startPrelim">🎲 16강 조 추첨하고 바로 시작 →</button></div>`;
+  if(P.mode==='few') return html;
+  html+=`<div class="row"><button data-act="draftRandom">🎲 모둠 랜덤 편성</button><button data-act="draftOrder">번호순 편성</button><button data-act="dmEmpty">✋ 직접 편성 (빈 모둠부터)</button></div>`;
+  const groups = c.draft && c.draft.length ? c.draft : null;
+  let problem='';
+  if(groups){
+    const assigned=new Set(groups.flat()), un=c.roster.filter(p=>!assigned.has(p));
+    const empty=groups.filter(g=>!g.length).length, tiny=groups.filter(g=>g.length>0&&g.length<3).length;
+    html+=`<div class="hint" style="margin-top:.8em">✋ <b>직접 바꾸기</b>: 학생 이름을 누른 뒤 옮길 <b>모둠 칸</b>을 누르세요. 다른 학생 이름을 누르면 두 학생 자리가 서로 바뀌어요.
+      ${dmSel?`<br><span class="ok">선택됨: ${esc(dmSel)}</span> → 옮길 모둠을 누르세요 (같은 이름을 다시 누르면 취소)`:''}</div>`;
+    html+=`<div class="draft">${groups.map((ps,i)=>`<div class="card dm-box ${dmSel?'dm-can':''}" data-act="dmMove" data-g="${i}">
+        <div class="row" style="justify-content:space-between"><h3>${i+1}모둠 <span class="muted">(${ps.length}명${ps.length>=3?` · ${P.advs[i]}명 진출`:''})</span></h3>${ps.length?'':`<button class="small ghost" data-act="dmDel" data-g="${i}">삭제</button>`}</div>
+        <div class="chips" style="margin-top:.4em;min-height:2em">${ps.map(p=>`<button class="chip dm ${dmSel===p?'sel':''}" data-act="dmPick" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`).join('')}
+      ${un.length?`<div class="card dm-box dm-un ${dmSel?'dm-can':''}" data-act="dmMove" data-g="-1"><h3>미배정 <span class="muted">(${un.length}명)</span></h3>
+        <div class="chips" style="margin-top:.4em">${un.map(p=>`<button class="chip dm ${dmSel===p?'sel':''}" data-act="dmPick" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`:''}
+      <button class="card dm-add" data-act="dmAdd">+ 모둠 추가</button></div>`;
+    if(un.length) problem=`아직 모둠에 들어가지 않은 학생이 ${un.length}명 있어요.`;
+    else if(empty) problem=`빈 모둠이 ${empty}개 있어요. 학생을 넣거나 삭제해 주세요.`;
+    else if(tiny) problem=`3명보다 적은 모둠이 있어요.`;
+    else if(P.direct>16) problem=`바로 진출 인원이 16명을 넘어요. 모둠을 줄여 주세요.`;
+  }
+  html+=`<div class="row"><button class="primary" data-act="startPrelim" ${groups&&!problem?'':'disabled'}>예선 시작 →</button>${!groups?'<span class="muted">먼저 모둠을 편성하세요.</span>':problem?`<span class="warn">${problem}</span>`:''}</div>`;
+  return html;
+}
+const DESC={
+  prelim:(c,rd)=>`모둠 안에서 경기한 뒤 학생별 점수(득점 또는 승점 합계)를 입력하세요. <b>${advText(rd.groups.map(g=>g.players.length),rd.groups.map(g=>g.adv))}</b>이 16강에 바로 진출합니다.`,
+  rep:(c,rd)=>`예선 탈락자끼리 16강 남은 <b>${rd.need}자리</b>를 두고 겨룹니다. 조와 조별 진출 수(${rd.groups.map(g=>g.adv).join('·')}명)는 자동으로 정해졌어요.`,
+  main:()=>`4명이 한 조로 경기합니다. 조별 <b>상위 2명</b>이 다음 라운드에 진출합니다.`,
+  final:()=>`결승 조 4명의 순위가 그대로 반 대표 <b>1~4시드</b>가 됩니다.`
+};
+function renderRound(c, ri){
+  const rd=c.rounds[ri];
+  const swappable = rd.first && !rd.confirmed && !hasScores(rd);
+  let html=`<div class="card"><h2>${esc(rd.label)}</h2><p style="margin:.2em 0">${DESC[rd.type](c,rd)}</p>
+    <p class="muted" style="margin:.4em 0 0;font-size:.9em">동점이 순위를 가르면 노란 <b>결정전</b> 칸이 나타나요. 한 판 더 하기 등으로 결정전 점수를 넣어 주세요.${swappable?' · 지금은 이름을 차례로 눌러 두 학생의 조를 맞바꿀 수 있어요.':''}</p>
+    ${swappable?`<div class="row" style="margin-top:.6em"><button class="small" data-act="reseed">시드 순 배정</button><button class="small" data-act="redraw">🎲 랜덤 추첨</button></div>`:''}
+    ${rd.confirmed?'':modeToggle(rd.groups[0]?.mode,'mode')}</div>`;
+  if(rd.type==='rep' && !rd.confirmed){
+    html+=`<div class="card"><h3>패자부활전 참가자 <span class="muted" style="font-weight:400">(자동 선발 · 예선 성적순)</span></h3>
+      <p class="muted" style="margin:.4em 0">4명 모둠 3등을 자동으로 골랐어요 (부족하면 다른 모둠 차순위 학생 추가). 이름을 누르면 빼거나 넣을 수 있어요.</p>
+      <div class="chips">${rd.pool.map(p=>`<button class="chip ${rd.excluded.includes(p)?'off':''}" data-act="repToggle" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`;
+  }
+  html+=`<div class="groups">${rd.groups.map((g,gi)=>renderCard(g,ri,gi,{disabled:rd.confirmed,swappable})).join('')}</div>`;
+  html+= rd.confirmed
+    ? `<div class="footer"><div class="fmsg"><span class="ok">✔ 확정된 라운드입니다.</span></div><button data-act="unconfirm" data-r="${ri}">확정 취소</button><button class="primary" data-act="step" data-i="${ri+2}">다음 단계 →</button></div>`
+    : `<div class="footer" id="footer" data-r="${ri}"><div class="fmsg"></div><button class="primary" data-act="confirm" data-r="${ri}">${rd.type==='final'?'결승 확정 · 시드 결정':'결과 확정 → 다음 단계'}</button></div>`;
+  return html;
+}
+function renderCard(g, r, gi, o={}){
+  const nm=o.nameFn||(p=>p);
+  return `<div class="card group" data-r="${r}" data-g="${gi}">
+    <div class="ghead"><h3>${esc(g.name)}</h3><span class="gstat"></span></div>
+    <table><thead><tr><th>순위</th><th>이름</th><th>${isRankMode(g)?'등수':'점수'}</th><th class="tbh">결정전</th><th></th></tr></thead><tbody>
+    ${g.players.map(p=>`<tr data-p="${esc(p)}"><td class="rk">-</td>
+      <td class="nm">${o.swappable?`<button class="swap ${swapSel===p?'sel':''}" data-act="swap" data-p="${esc(p)}">${esc(nm(p))}</button>`:esc(nm(p))}</td>
+      <td><input class="sc ${isRankMode(g)?'rkin':''}" type="number" inputmode="numeric" ${isRankMode(g)?`min="1" max="${g.players.length}" placeholder="등"`:''} data-p="${esc(p)}" value="${esc(valMap(g)[p]??'')}" ${o.disabled?'disabled':''}></td>
+      <td class="tbc"><input class="tb" type="number" inputmode="numeric" data-p="${esc(p)}" value="${esc(g.tb[p]??'')}" placeholder="결정전" ${o.disabled?'disabled':''}></td>
+      <td class="tag"></td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+function getGroup(r, g){
+  if(r==='i') return interGroup(g);
+  return cur().rounds[+r].groups[g];
+}
+function updateCard(card){
+  const g=getGroup(card.dataset.r, +card.dataset.g); const res=rankGroup(g);
+  const by={}; res.rows.forEach(x=>by[x.p]=x);
+  const done=res.filled&&!res.block, n=g.players.length;
+  let anyTb=false;
+  card.querySelectorAll('tr[data-p]').forEach(tr=>{
+    const x=by[tr.dataset.p];
+    tr.querySelector('.rk').textContent = x.s===null?'-':x.rank;
+    tr.querySelector('input.sc').classList.toggle('bad', x.bad);
+    tr.classList.toggle('adv', !g.strict && x.adv);
+    tr.classList.toggle('out', done && !g.strict && !x.adv);
+    tr.classList.toggle('r1', done && x.rank===1);
+    tr.querySelector('.tbc').classList.toggle('show', x.tbShow); if(x.tbShow) anyTb=true;
+    let tag='';
+    if(done){ if(g.kind==='final') tag=`${x.rank}시드`; else if(g.kind==='inter') tag=`+${n-x.rank+1}점`; else if(x.adv) tag='진출'; }
+    tr.querySelector('.tag').textContent=tag;
+  });
+  card.classList.toggle('hastb', anyTb);
+  const cnt=res.rows.filter(x=>x.s!==null).length;
+  card.querySelector('.gstat').innerHTML = res.bad ? `<span class="warn">등수는 1~${n}</span>` : !res.filled ? `<span class="muted">입력 ${cnt}/${n}</span>` : res.block ? `<span class="warn">⚠ 결정전 필요</span>` : `<span class="ok">✔ 완료</span>`;
+}
+function updateFooter(){
+  const f=document.getElementById('footer'); if(!f) return;
+  if(f.dataset.kind==='inter'){ f.innerHTML=renderInterTotal(); return; }
+  const c=cur(); const st=roundReady(c,+f.dataset.r);
+  f.querySelector('.fmsg').innerHTML=st.msg;
+  f.querySelector('[data-act=confirm]').disabled=!st.ok;
+}
+const evPrefix = () => S.eventName ? `${esc(S.eventName)} · ` : '';
+function renderResult(c, seeds){
+  return `<div class="card"><h2>${esc(c.name)} 반 대표</h2><div class="podium">
+    ${seeds.map((p,i)=>`<div class="seed s${i+1}"><div class="no">${i+1}시드</div><div class="who">${esc(p)}</div></div>`).join('')}
+    </div><p class="muted">각 단계 기록은 위 단계 버튼에서 다시 볼 수 있어요. 결승을 다시 하려면 결승 단계에서 '확정 취소'를 누르세요.</p>
+    <button class="primary" data-act="inter">🏆 반 대항전으로 →</button></div>
+    <div class="card"><h2>${evPrefix()}대진표</h2>${bracketHTML(c)}</div>`;
+}
+
+/* ---------- 대진표 그림 ---------- */
+const GCOL=['#d62839','#e0a800','#2a6fdb','#1f9d55'], QCOL=['#7b2cbf','#e76f51'], MCOL=['#e0a800','#8d99ae','#c47a3d','#5b6b80'];
+function bkBox(id, title, color, round, gi, slots, opt={}){
+  const g=round?.groups[gi]; const res=g?rankGroup(g):null; const done=!!round?.confirmed;
+  const by={}; res?.rows.forEach(x=>by[x.p]=x);
+  const n=Math.max(slots.length, g?g.players.length:0);
+  let rows='';
+  for(let i=0;i<n;i++){
+    const p=g?.players[i], sl=slots[i]||{}, x=p!=null?by[p]:null;
+    let cls=p==null?'empty':'', right='';
+    if(x && x.s!==null) right=showVal(x,res.rk);
+    if(done && x){ if(g.strict){ cls='win'; right=res.rk?`${x.rank}위`:`${x.rank}위 · ${x.raw}점`; } else cls=x.adv?'win':'lose'; }
+    // 번호: 16강은 시드 번호(#1~#16), 그다음 라운드는 어디서 올라오는 자리인지(A1 = A조 1위)
+    const no = opt.seedNo && p!=null ? `#${opt.seedNo[p]}` : (sl.short||'');
+    rows+=`<div class="bk-row ${cls}" style="--c:${sl.color||color}" data-key="${esc(id+'|'+(p??''))}" ${sl.src?`data-src="${sl.src}"`:''} ${p!=null?`data-name="${esc(p)}"`:''} title="${esc(sl.label||'')}">
+      <span class="no">${esc(no)}</span><span class="nm">${p!=null?esc(p):'<span class="q">?</span>'}</span><span class="s">${right}</span></div>`;
+  }
+  const live = round && !round.confirmed;
+  return `<div class="bk-box" id="${id}"><div class="t"><span style="color:${color}">● ${esc(title)}</span><span>${live?'진행 중':done?'완료':''}</span></div>${rows}</div>`;
+}
+function bracketHTML(c){
+  const r16=c.rounds.find(r=>r.label==='16강'), r8=c.rounds.find(r=>r.label==='8강'), fin=c.rounds.find(r=>r.type==='final'), seeds=seedsOf(c);
+  if(!r16) return '<p class="muted">16강 조가 정해지면 대진표가 나타나요.</p>';
+  const L='ABCD';
+  const seedNo={}; (r16.quals||r16.groups.flatMap(g=>g.players)).forEach((p,i)=>seedNo[p]=i+1);
+  const col16 = r16.groups.map((g,i)=>bkBox(`bk16-${i}`,`16강 ${L[i]}조`,GCOL[i],r16,i,g.players.map(()=>({})),{seedNo})).join('');
+  const q=[[[0,1],[1,2],[2,1],[3,2]],[[1,1],[0,2],[3,1],[2,2]]]; // [조, 순위]
+  const col8 = q.map((m,k)=>bkBox(`bk8-${k}`,`8강 ${k+1}조`,QCOL[k],r8,k,m.map(([gi,rk])=>({label:`${L[gi]}조 ${rk}위`,short:`${L[gi]}${rk}`,src:`bk16-${gi}`,color:GCOL[gi]})))).join('');
+  const fslots=[[0,1],[1,1],[0,2],[1,2]].map(([k,rk])=>({label:`8강 ${k+1}조 ${rk}위`,short:`${k+1}조${rk}`,src:`bk8-${k}`,color:QCOL[k]}));
+  const colF = bkBox('bkF','결승 조','#ff6b6b',fin,0,fslots);
+  const colS = `<div class="bk-box bk-seeds" id="bkS"><div class="t"><span style="color:#ffd84d">● ${esc(c.name)} 대표</span></div>${[0,1,2,3].map(i=>{
+      const p=seeds?.[i];
+      return `<div class="bk-row ${p?'win':'empty'}" style="--c:${MCOL[i]}" data-src="bkF" ${p?`data-name="${esc(p)}"`:''}><span class="medal" style="background:${MCOL[i]}">${i+1}</span><span class="nm">${p?esc(p):'<span class="q">?</span>'}</span><span class="s">${i+1}시드</span></div>`;
+    }).join('')}</div>`;
+  const now = !r16.confirmed?0 : !r8?.confirmed?1 : !fin?.confirmed?2 : 3;
+  const column=(i,t,inner,gap)=>`<div style="display:flex;flex-direction:column"><div class="bk-head ${now===i&&i<3?'live':''}">${t}</div><div class="bk-col" style="flex:1;gap:${gap}">${inner}</div></div>`;
+  const z=S.bkZoom||100;
+  return `<div class="bk-shell">
+    <div class="bk-tools"><button data-act="bkZoom" data-d="-10" title="작게">－</button><input type="range" class="bkz" min="60" max="160" step="10" value="${z}"><button data-act="bkZoom" data-d="10" title="크게">＋</button><span class="bkzv">${z}%</span><button data-act="bkFull" title="대진표만 크게 보기">⛶ 대진표 전체 화면</button></div>
+    <div class="bk-wrap"><svg class="bk-lines"></svg><div class="bk" style="--z:${z/100}">
+      ${column(0,'16강',col16,'1.4em')}${column(1,'8강',col8,'3em')}${column(2,'결승',colF,'1em')}${column(3,'반 대표',colS,'1em')}
+    </div></div>
+    <div class="bk-note"><span><i></i>진출 확정된 길</span><span><i class="d"></i>아직 정해지지 않은 길</span><span>#번호는 16강 시드 순서, A1은 'A조 1위' 자리예요. A·C조 1위와 B·D조 2위가 8강 1조에서 만나요.</span></div>
+  </div>`;
+}
+function setBkZoom(z){
+  S.bkZoom=Math.max(60,Math.min(160,z)); save();
+  document.querySelectorAll('.bk').forEach(b=>b.style.setProperty('--z',S.bkZoom/100));
+  document.querySelectorAll('.bkz').forEach(r=>r.value=S.bkZoom);
+  document.querySelectorAll('.bkzv').forEach(s=>s.textContent=S.bkZoom+'%');
+  drawBrackets();
+}
+function drawBrackets(){
+  document.querySelectorAll('.bk-wrap').forEach(w=>{
+    const svg=w.querySelector('svg.bk-lines'), wr=w.getBoundingClientRect();
+    svg.setAttribute('width',w.scrollWidth); svg.setAttribute('height',w.scrollHeight);
+    let paths='';
+    w.querySelectorAll('.bk-row[data-src]').forEach(row=>{
+      const src=row.dataset.src, name=row.dataset.name;
+      let from = name!=null ? w.querySelector(`.bk-row[data-key="${CSS.escape(src+'|'+name)}"]`) : null;
+      const known=!!from; if(!from) from=w.querySelector('#'+src); if(!from) return;
+      const a=from.getBoundingClientRect(), b=row.getBoundingClientRect();
+      const x1=a.right-wr.left+w.scrollLeft, y1=a.top+a.height/2-wr.top+w.scrollTop;
+      const x2=b.left-wr.left+w.scrollLeft, y2=b.top+b.height/2-wr.top+w.scrollTop, mx=(x1+x2)/2;
+      paths+=`<path class="${known?'on':''}" d="M${x1},${y1} H${mx} V${y2} H${x2}"/>`; // 꺾인 선
+    });
+    // 진출 확정된 선이 위에 보이도록 나중에 그림
+    svg.innerHTML=paths.split('/>').filter(Boolean).map(x=>x+'/>').sort((a,b)=>a.includes('"on"')-b.includes('"on"')).join('');
+  });
+}
+window.addEventListener('resize', drawBrackets);
+window.addEventListener('load', drawBrackets);
+document.addEventListener('fullscreenchange', ()=>setTimeout(drawBrackets,100));
+
+/* ---------- 반 대항전 ---------- */
+const resultClasses = () => S.classes.filter(c=>seedsOf(c));
+function interGroup(s){
+  S.inter[s]=S.inter[s]||{scores:{},tb:{}}; S.inter[s].ranks=S.inter[s].ranks||{};
+  const players=resultClasses().map(c=>c.id);
+  return {name:`${s}시드 대결`, players, scores:S.inter[s].scores, ranks:S.inter[s].ranks, tb:S.inter[s].tb, adv:players.length, strict:true, kind:'inter', mode:S.interMode||'score'};
+}
+function interName(s){ return id=>{ const c=S.classes.find(x=>x.id===id); return `${c.name} · ${seedsOf(c)[s-1]}`; }; }
+function renderInter(){
+  const rc=resultClasses(), pending=S.classes.filter(c=>!seedsOf(c));
+  let html=`<div class="card"><h2>🏆 반 대표 명단</h2>`;
+  if(!rc.length) html+=`<p class="muted">아직 대표가 정해진 반이 없어요. 반별 결승을 확정하면 여기에 나타나요.</p>`;
+  else html+=`<table class="list"><tr><th>반</th><th>1시드</th><th>2시드</th><th>3시드</th><th>4시드</th></tr>
+    ${rc.map(c=>`<tr><td class="l">${esc(c.name)}</td>${seedsOf(c).map(p=>`<td>${esc(p)}</td>`).join('')}</tr>`).join('')}</table>`;
+  if(pending.length) html+=`<p class="muted">진행 중인 반: ${pending.map(c=>esc(c.name)).join(', ')}</p>`;
+  html+=`</div>`;
+  if(rc.length>=2){
+    html+=`<div class="card"><h2>시드별 대항전</h2><p style="margin:0">같은 시드끼리 한 조로 경기합니다. 순위에 따라 반 점수를 받아요 (1위 ${rc.length}점 … 꼴찌 1점).</p>${modeToggle(S.interMode,'interMode')}</div>
+      <div class="groups">${[1,2,3,4].map(s=>renderCard(interGroup(s),'i',s,{nameFn:interName(s)})).join('')}</div>
+      <div class="card" style="margin-top:1em"><h2>반 종합 순위</h2><div id="footer" data-kind="inter"></div>
+      <button class="small ghost" data-act="resetInter">대항전 점수 초기화</button></div>`;
+  }
+  return html;
+}
+function renderInterTotal(){
+  const rc=resultClasses(), n=rc.length, pts={}, per={};
+  rc.forEach(c=>{pts[c.id]=0; per[c.id]={};});
+  let played=0;
+  [1,2,3,4].forEach(s=>{ const res=rankGroup(interGroup(s)); if(res.filled&&!res.block){ played++; res.rows.forEach(x=>{ const v=n-x.rank+1; pts[x.p]+=v; per[x.p][s]=v; }); } });
+  // 총점이 같으면 1시드 → 2시드 → 3시드 → 4시드 경기 점수 순으로 비교
+  const key=c=>[pts[c.id],...[1,2,3,4].map(s=>per[c.id][s]??0)];
+  const cmp=(a,b)=>{ const x=key(a),y=key(b); for(let i=0;i<x.length;i++) if(x[i]!==y[i]) return y[i]-x[i]; return 0; };
+  const sorted=rc.slice().sort(cmp);
+  let rank=0;
+  const rows=sorted.map((c,i)=>{ if(i===0||cmp(sorted[i-1],c)!==0) rank=i+1;
+    const champ=played===4&&rank===1;
+    return `<tr style="${champ?'background:#fff9e0;font-size:1.15em':''}"><td>${played?(champ?'🏆 ':'')+rank:'-'}</td><td class="l">${esc(c.name)}</td>${[1,2,3,4].map(s=>`<td>${per[c.id][s]??'-'}</td>`).join('')}<td><b>${pts[c.id]}</b></td></tr>`; }).join('');
+  const champs=played===4 ? sorted.filter(c=>cmp(sorted[0],c)===0).map(c=>esc(c.name)).join(', ') : '';
+  return `${champs?`<div class="seed s1" style="margin-bottom:.8em"><div class="no">🏆 반 대항전 우승</div><div class="who">${champs}</div></div>`:''}
+    <p class="muted">끝난 경기 ${played}/4 · 총점이 같으면 1시드 경기 점수가 높은 반이 위예요.</p>
+    <table class="list"><tr><th>순위</th><th>반</th><th>1시드</th><th>2시드</th><th>3시드</th><th>4시드</th><th>합계</th></tr>${rows}</table>`;
+}
+
+/* ---------- 엑셀(.xlsx)·CSV 명단 읽기 (인터넷 없이 동작) ---------- */
+async function unzip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf), files={};
+  let e=buf.byteLength-22; while(e>=0 && dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error('엑셀(.xlsx) 파일이 아니에요. 엑셀에서 "다른 이름으로 저장 → .xlsx"로 저장해 주세요.');
+  let p=dv.getUint32(e+16,true); const cnt=dv.getUint16(e+10,true);
+  for(let i=0;i<cnt;i++){
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+    const lo=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);
+    files[name]={method,data:u8.subarray(lo,lo+csize)};
+    p+=46+nl+xl+cl;
+  }
+  return async name=>{
+    const f=files[name]; if(!f) return null;
+    if(f.method===0) return new TextDecoder().decode(f.data);
+    const s=new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(s).text();
+  };
+}
+const xmlDoc=s=>new DOMParser().parseFromString(s,'application/xml');
+const tags=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+async function readXlsx(buf){
+  const get=await unzip(buf);
+  const wb=xmlDoc(await get('xl/workbook.xml')||'');
+  const rels=xmlDoc(await get('xl/_rels/workbook.xml.rels')||'<x/>');
+  const relMap={}; tags(rels,'Relationship').forEach(r=>relMap[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const ssx=await get('xl/sharedStrings.xml');
+  const ss=ssx?tags(xmlDoc(ssx),'si').map(si=>tags(si,'t').map(t=>t.textContent).join('')):[];
+  const sheets=[];
+  for(const sh of tags(wb,'sheet')){
+    const rid=[...sh.attributes].find(a=>a.localName==='id'&&a.name!=='sheetId')?.value;
+    let target=relMap[rid]||''; target=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+    const x=await get(target); if(!x) continue;
+    const rows=[];
+    tags(xmlDoc(x),'row').forEach(row=>{
+      const r=[];
+      tags(row,'c').forEach(cell=>{
+        const ref=cell.getAttribute('r')||''; const letters=ref.replace(/[0-9]/g,'');
+        let col=0; for(const ch of letters) col=col*26+(ch.charCodeAt(0)-64); col=col?col-1:r.length;
+        const type=cell.getAttribute('t'); const v=tags(cell,'v')[0]?.textContent;
+        r[col] = type==='s' ? (ss[+v]??'') : type==='inlineStr' ? tags(cell,'t').map(t=>t.textContent).join('') : (v??'');
+      });
+      rows.push(Array.from(r,v=>String(v??'').trim()));
+    });
+    sheets.push({name:sh.getAttribute('name'),rows});
+  }
+  return sheets;
+}
+function readCsv(buf){
+  let txt=new TextDecoder('utf-8').decode(buf);
+  if(txt.includes('\uFFFD')) txt=new TextDecoder('euc-kr').decode(buf);
+  return [{name:'',rows:txt.replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.split(/[,\t]/).map(s=>s.replace(/^"|"$/g,'').trim()))}];
+}
+// 시트에서 {반이름: [학생들]} 뽑기
+function extractRoster(sheet){
+  const rows=sheet.rows.filter(r=>r.some(Boolean));
+  const isName=/^(이름|성명|학생명|학생\s*이름|학생|name)$/i, isCls=/^(반|학급|class)$/i;
+  const isGrp=/^(모둠|모둠번호|조|팀|group)$/i;
+  let hr=-1,nc=-1,cc=-1,gc=-1;
+  for(let i=0;i<Math.min(15,rows.length) && hr<0;i++){
+    const j=rows[i].findIndex(v=>isName.test(v)); if(j>=0){ hr=i; nc=j; cc=rows[i].findIndex(v=>isCls.test(v)); gc=rows[i].findIndex(v=>isGrp.test(v)); }
+  }
+  if(hr<0){ // 머리글이 없으면 글자(숫자 아님)가 가장 많은 열을 이름 열로
+    const w=Math.max(0,...rows.map(r=>r.length)); let best=0;
+    for(let j=0;j<w;j++){ const k=rows.filter(r=>r[j]&&isNaN(Number(r[j]))&&r[j].length<=10).length; if(k>best){best=k;nc=j;} }
+    if(nc<0) return {};
+  }
+  const out={};
+  rows.slice(hr+1).forEach(r=>{
+    const n=(r[nc]||'').trim(); if(!n||isName.test(n)||!isNaN(Number(n))) return;
+    let k=''; if(cc>=0){ k=(r[cc]||'').trim(); if(/^\d+$/.test(k)) k+='반'; }
+    const g = gc>=0 ? String(r[gc]||'').trim().replace(/(모둠|조|팀)$/,'') : '';
+    (out[k]=out[k]||[]).push({n,g});
+  });
+  return out;
+}
+async function readRosterFile(file){
+  const buf=await file.arrayBuffer();
+  const sheets=/\.csv$/i.test(file.name)?readCsv(buf):await readXlsx(buf);
+  const per=sheets.map(s=>({s,r:extractRoster(s)})).filter(x=>Object.values(x.r).some(a=>a.length));
+  if(!per.length) throw new Error("학생 이름을 찾지 못했어요. 첫 줄에 '이름' 열 제목이 있는지 확인해 주세요.");
+  const result={};
+  per.forEach(({s,r})=>Object.entries(r).forEach(([k,names])=>{
+    // 반 열이 없고 시트가 여러 개면 시트 이름을 반 이름으로
+    const key = k || (per.length>1 ? s.name : '');
+    result[key]=(result[key]||[]).concat(names);
+  }));
+  return result;
+}
+function setRoster(c, entries){
+  c.rosterText=entries.map(e=>e.n).join('\n'); c.roster=parseRoster(c.rosterText);
+  c.draft=null; c.gcAuto=true; dmSel=null;
+  if(plan(c).mode!=='prelim') return;
+  if(entries.some(e=>e.g)){
+    // 엑셀의 '모둠' 열대로 편성 (빈칸인 학생은 미배정)
+    const keys=[...new Set(entries.map(e=>e.g).filter(Boolean))].sort((a,b)=>(Number(a)-Number(b))||a.localeCompare(b,'ko'));
+    c.draft=keys.map(()=>[]);
+    entries.forEach((e,i)=>{ if(e.g) c.draft[keys.indexOf(e.g)].push(c.roster[i]); });
+    c.gcAuto=false; c.groupCount=c.draft.length;
+  } else c.draft=deal(shuffle(c.roster), plan(c).G);
+}
+async function applyImport(result){
+  const keys=Object.keys(result);
+  if(keys.length===1 && keys[0]===''){
+    let c=cur();
+    if(S.view!=='class' || !c || c.rounds.length){
+      const name=await askText('이 명단으로 만들 반 이름을 입력하세요', `${S.classes.length+1}반`); if(name===null) return;
+      c={id:uid(),name:name.trim()||`${S.classes.length+1}반`,rosterText:'',roster:[],groupCount:4,advance:2,mainSize:16,draft:null,rounds:[],step:0};
+      S.classes.push(c);
+    } else if(c.roster.length && !await ask(`'${c.name}' 명단을 불러온 ${result[''].length}명으로 바꿀까요?`)) return;
+    setRoster(c,result['']); S.cur=c.id; S.view='class'; c.step=0;
+  } else {
+    const list=keys.map(k=>`${k||'반 이름 없음'} ${result[k].length}명`).join(', ');
+    if(!await ask(`${keys.length}개 반 명단을 찾았어요.\n${list}\n\n반을 자동으로 만들고 모둠까지 편성할까요?\n(같은 이름의 반이 있고 아직 경기를 시작하지 않았으면 명단을 바꿔요)`)) return;
+    keys.forEach(k=>{
+      const name=k||'반 이름 없음';
+      let c=S.classes.find(x=>x.name===name && !x.rounds.length);
+      if(!c){ c={id:uid(),name,rosterText:'',roster:[],groupCount:4,advance:2,mainSize:16,draft:null,rounds:[],step:0}; S.classes.push(c); }
+      setRoster(c,result[k]); c.step=0;
+      if(!S.cur || S.view!=='class' || keys[0]===k) S.cur=c.id;
+    });
+    S.view='class';
+  }
+  save(); view();
+}
+
+/* ---------- 예선(또는 바로 16강) 시작 ---------- */
+function startClass(c){
+  const P=plan(c); c.mainSize=16; c.groupCount=P.G;
+  if(P.mode==='few') return false;
+  if(P.mode==='direct'){ c.rounds=[makeMainRound(c, shuffle(c.roster))]; c.step=1; return true; }
+  if(!c.draft||!c.draft.length||c.draft.some(g=>g.length<3)||c.draft.flat().length!==c.roster.length) return false;
+  const advs=advFor(c.draft.map(ps=>ps.length));
+  c.rounds=[{type:'prelim',label:'예선 (모둠전)',confirmed:false,groups:c.draft.map((ps,i)=>mkGroup(`${i+1}모둠`,ps,advs[i],false,'prelim'))}];
+  c.step=1; return true;
+}
+
+/* ---------- 예시 보기 (가짜 학생으로 미리 돌려보기, 저장 안 함) ---------- */
+const FAM=['김','이','박','최','정','강','조','윤','장','임','한','오','서','신','권','황','안','송','류','홍','전','고','문','양','손'];
+const GIV=['민준','서연','도윤','하은','지호','수아','예준','지우','시우','서윤','주원','하린','지민','유나','건우','채원','우진','다은','현우','소율','선우','예린','연우','윤서','은우','지아','준서','수빈','태윤','나연'];
+function fakeNames(n){
+  const set=new Set(); while(set.size<n) set.add(FAM[Math.floor(Math.random()*FAM.length)]+GIV[Math.floor(Math.random()*GIV.length)]);
+  return [...set];
+}
+function startDemo(){
+  demoRun++; document.body.classList.remove('running');
+  const keep={inputMode:S.inputMode, interMode:S.interMode, big:S.big, eventName:S.eventName};
+  DEMO=true; swapSel=null; dmSel=null;
+  S={classes:[], cur:null, view:'class', inter:{}, ...keep};
+  [['예시 1반',26],['예시 2반',24],['예시 3반',22]].forEach(([name,n])=>{
+    const c={id:uid(),name,rosterText:'',roster:[],groupCount:4,mainSize:16,draft:null,rounds:[],step:0};
+    setRoster(c, fakeNames(n).map(x=>({n:x,g:''})));
+    S.classes.push(c);
+  });
+  S.cur=S.classes[0].id;
+  view(); window.scrollTo(0,0);
+}
+function endDemo(){
+  demoRun++; DEMO=false; document.body.classList.remove('running');
+  S=load(); swapSel=null; dmSel=null; view(); window.scrollTo(0,0);
+}
+function renderDemoBar(){
+  const bar=document.getElementById('demoBar');
+  document.body.classList.toggle('demo', DEMO);
+  document.getElementById('demoBtn').textContent = DEMO ? '🧪 예시 끝내기' : '🧪 예시 보기';
+  if(!DEMO){ bar.innerHTML=''; return; }
+  const run=document.body.classList.contains('running');
+  bar.innerHTML=`<b>🧪 예시 보기 중</b><span class="msg">가짜 학생으로 미리 돌려보는 중이에요. 여기서 한 일은 저장되지 않고, 실제 기록은 그대로예요.</span>
+    ${run?`<button data-act="demoStop">⏸ 멈추기</button>`:`
+    <button data-act="demoFill">🎲 이 단계 자동 입력</button>
+    <button data-act="demoClass">⏩ 이 반 끝까지 자동</button>
+    <button data-act="demoAll">⏭ 모든 반 + 대항전까지 자동</button>
+    <button data-act="demoReset">↺ 처음부터</button>`}
+    <button class="end" data-act="demo">예시 끝내기</button>`;
+}
+// 한 조에 무작위 결과 넣기 (점수 모드: 0~12점, 등수 모드: 1~n등). 진출이 걸린 동점은 결정전까지 채움
+function randomFill(g){
+  const vm=valMap(g), n=g.players.length;
+  if(isRankMode(g)){ shuffle(g.players.map((_,i)=>i+1)).forEach((r,i)=>vm[g.players[i]]=String(r)); }
+  else g.players.forEach(p=>vm[p]=String(Math.floor(Math.random()*13)));
+  g.tb={};
+  for(let k=0;k<5 && rankGroup(g).block;k++){
+    const tied=rankGroup(g).rows.filter(x=>x.tbShow||x.dup);
+    shuffle(tied.map((_,i)=>i+1)).forEach((v,i)=>g.tb[tied[i].p]=String(v));
+  }
+}
+function currentGroups(){
+  if(S.view==='inter') return resultClasses().length>=2 ? [1,2,3,4].map(interGroup) : [];
+  const c=cur(); if(!c) return [];
+  const rd=c.rounds[c.step-1]; if(!rd||rd.confirmed||c.step<1||c.step>c.rounds.length) return [];
+  return rd.groups;
+}
+function demoFill(){
+  const c=cur();
+  if(S.view!=='inter' && c && c.step===0 && !c.rounds.length){ if(!c.draft) autoDraft(c); startClass(c); }
+  const gs=currentGroups();
+  if(!gs.length){ say('지금 화면에는 입력할 경기가 없어요. 경기 단계(예선·16강 등)나 반 대항전 화면에서 눌러 주세요.'); view(); return; }
+  gs.forEach(randomFill); view();
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function playClass(c, my){
+  S.view='class'; S.cur=c.id;
+  if(!c.rounds.length){ if(!c.draft) autoDraft(c); if(!startClass(c)) return; view(); await sleep(700); }
+  for(let guard=0; !seedsOf(c) && guard<12; guard++){
+    if(my!==demoRun) return;
+    let ri=c.rounds.findIndex(r=>!r.confirmed); if(ri<0) break;
+    c.step=ri+1; c.rounds[ri].groups.forEach(randomFill); view(); await sleep(900);
+    if(my!==demoRun) return;
+    confirmRound(c, ri); await sleep(700);
+  }
+  if(my===demoRun && seedsOf(c)){ c.step=c.rounds.length+1; view(); await sleep(1000); }
+}
+async function demoAuto(all){
+  const my=++demoRun; document.body.classList.add('running'); renderDemoBar();
+  try{
+    const list = all ? S.classes.slice() : [cur()].filter(Boolean);
+    for(const c of list){ if(my!==demoRun) return; await playClass(c,my); }
+    if(all && my===demoRun){
+      S.view='inter'; view(); await sleep(800);
+      [1,2,3,4].forEach(s=>{ if(my===demoRun){ randomFill(interGroup(s)); } });
+      if(my===demoRun){ view(); window.scrollTo(0,0); }
+    }
+  } finally {
+    if(my===demoRun){ document.body.classList.remove('running'); renderDemoBar(); }
+  }
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('input', e=>{
+  const t=e.target, c=cur();
+  if(t.classList.contains('bkz')){ setBkZoom(+t.value); return; }
+  if(t.matches('.sc,.tb')){
+    const card=t.closest('.group'); const g=getGroup(card.dataset.r,+card.dataset.g);
+    (t.classList.contains('sc')?valMap(g):g.tb)[t.dataset.p]=t.value;
+    save(); updateCard(card); updateFooter(); return;
+  }
+  if(!c) return;
+  if(t.id==='clsName'){ c.name=t.value.trim()||'이름 없는 반'; save(); renderTabs(); return; }
+  if(t.id==='roster'){
+    c.rosterText=t.value; c.roster=parseRoster(t.value);
+    // 이미 짠 모둠은 그대로 두고, 빠진 학생만 지우기 (새 학생은 '미배정'으로)
+    if(c.draft){ const set=new Set(c.roster); c.draft=c.draft.map(g=>g.filter(p=>set.has(p))); if(!c.draft.flat().length) c.draft=null; }
+    save(); document.getElementById('setupDyn').innerHTML=renderSetupDyn(c);
+    if(!c.draft) document.getElementById('gc').value=plan(c).G;
+  }
+});
+document.addEventListener('change', async e=>{
+  const t=e.target, c=cur();
+  if(t.id==='roster' && c && !c.draft){ autoDraft(c); save(); view(); }
+  if(t.id==='gc' && c){
+    const v=Math.max(1,Math.min(16,parseInt(t.value)||1));
+    if(c.draft && c.draft.length===v) return;
+    if(c.draft?.flat().length && !await ask(`모둠을 ${v}개로 다시 편성할까요? (지금 편성은 지워지고 랜덤으로 다시 짜요)`)){ t.value=c.draft.length; return; }
+    c.groupCount=v; c.gcAuto=false; c.draft=deal(shuffle(c.roster),v); dmSel=null; save(); view();
+  }
+  if(t.id==='xlsFile' && t.files[0]){
+    const file=t.files[0]; t.value='';
+    readRosterFile(file).then(applyImport).catch(err=>say(err.message||'파일을 읽을 수 없어요.'));
+  }
+  if(t.id==='importFile' && t.files[0]){
+    const fr=new FileReader();
+    fr.onload=async ()=>{ try{ const d=JSON.parse(fr.result); if(!Array.isArray(d.classes)) throw 0; if(await ask('지금 기록을 백업 파일 내용으로 바꿀까요?')){ S=d; save(); view(); } }catch(err){ say('백업 파일을 읽을 수 없어요.'); } t.value=''; };
+    fr.readAsText(t.files[0]);
+  }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && e.target.matches('.sc,.tb')){
+    e.preventDefault();
+    const all=[...document.querySelectorAll('input.sc:not(:disabled), .tbc.show input.tb:not(:disabled)')];
+    const nx=all[all.indexOf(e.target)+1]; if(nx){ nx.focus(); nx.select(); }
+  }
+});
+document.addEventListener('click', async e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const act=b.dataset.act, c=cur();
+  switch(act){
+    case 'tab': S.cur=b.dataset.id; S.view='class'; swapSel=null; dmSel=null; break;
+    case 'full':
+      if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+      return;
+    case 'inter': S.view='inter'; break;
+    case 'addClass': {
+      const name=await askText('반 이름을 입력하세요', `${S.classes.length+1}반`); if(name===null) return;
+      const nc={id:uid(),name:name.trim()||`${S.classes.length+1}반`,rosterText:'',roster:[],groupCount:6,advance:2,mainSize:16,draft:null,rounds:[],step:0};
+      S.classes.push(nc); S.cur=nc.id; S.view='class'; break;
+    }
+    case 'delClass':
+      if(!await ask(`'${c.name}'의 모든 기록을 지울까요? 되돌릴 수 없어요.`)) return;
+      S.classes=S.classes.filter(x=>x!==c); S.cur=S.classes[0]?.id||null; break;
+    case 'step': c.step=+b.dataset.i; swapSel=null; dmSel=null; window.scrollTo(0,0); break;
+    case 'draftRandom': c.draft=deal(shuffle(c.roster),autoG(c)); dmSel=null; break;
+    case 'draftOrder': c.draft=chunk(c.roster,autoG(c)); dmSel=null; break;
+    case 'dmEmpty': {
+      if(c.draft?.flat().length && !await ask('지금 편성을 비우고 빈 모둠부터 직접 편성할까요?')) return;
+      const G=c.draft?.length||autoG(c); c.draft=Array.from({length:G},()=>[]); dmSel=null; break;
+    }
+    case 'dmPick': {
+      e.stopPropagation();
+      const p=b.dataset.p;
+      if(!dmSel || dmSel===p){ dmSel = dmSel===p ? null : p; break; }
+      // 두 학생 자리 맞바꾸기 (한쪽이 미배정이면 미배정과 교환)
+      const where=x=>{ for(const g of c.draft){ const i=g.indexOf(x); if(i>=0) return [g,i]; } return null; };
+      const a=where(dmSel), z=where(p);
+      if(a&&z){ a[0][a[1]]=p; z[0][z[1]]=dmSel; }
+      else if(a){ a[0][a[1]]=p; }
+      else if(z){ z[0][z[1]]=dmSel; }
+      dmSel=null; c.gcAuto=false; c.groupCount=c.draft.length; break;
+    }
+    case 'dmMove': {
+      if(!dmSel) return;
+      c.draft.forEach(g=>{ const i=g.indexOf(dmSel); if(i>=0) g.splice(i,1); });
+      const gi=+b.dataset.g; if(gi>=0) c.draft[gi].push(dmSel);
+      dmSel=null; c.gcAuto=false; c.groupCount=c.draft.length; break;
+    }
+    case 'dmAdd': c.draft.push([]); c.gcAuto=false; c.groupCount=c.draft.length; break;
+    case 'dmDel': { e.stopPropagation(); const gi=+b.dataset.g; if(c.draft[gi]?.length) return; c.draft.splice(gi,1); c.gcAuto=false; c.groupCount=Math.max(1,c.draft.length); break; }
+    case 'gcAuto':
+      if(c.draft?.flat().length && !await ask('모둠 수를 자동으로 되돌리고 랜덤으로 다시 편성할까요?')) return;
+      c.gcAuto=true; autoDraft(c); break;
+    case 'startPrelim': if(!startClass(c)) return; break;
+    case 'evName': {
+      const v=await askText('경기 이름을 적어 주세요. (예: 자석 컬링, 제기차기)\n비워 두면 그냥 \'토너먼트 대진표\'로 나와요.', S.eventName||''); if(v===null) return;
+      S.eventName=v.trim(); break;
+    }
+    case 'demo': if(DEMO) endDemo(); else startDemo(); return;
+    case 'bkZoom': setBkZoom((S.bkZoom||100)+(+b.dataset.d)); return;
+    case 'bkFull': {
+      const sh=b.closest('.bk-shell');
+      if(document.fullscreenElement) document.exitFullscreen(); else sh.requestFullscreen?.();
+      return;
+    }
+    case 'demoFill': demoFill(); return;
+    case 'demoClass': demoAuto(false); return;
+    case 'demoAll': demoAuto(true); return;
+    case 'demoStop': demoRun++; document.body.classList.remove('running'); renderDemoBar(); return;
+    case 'demoReset': if(!await ask('예시를 처음 상태로 되돌릴까요?')) return; startDemo(); return;
+    case 'resetRounds':
+      if(!await ask('모든 경기 기록이 지워져요. 처음부터 다시 할까요?')) return;
+      c.draft=c.rounds[0]?.type==='prelim' ? c.rounds[0].groups.map(g=>g.players) : null; c.rounds=[]; c.step=0; break;
+    case 'confirm': confirmRound(c,+b.dataset.r); return;
+    case 'unconfirm': {
+      const ri=+b.dataset.r;
+      const later=c.rounds.length-1-ri;
+      if(!await ask(later>0?`확정을 취소하면 이후 단계(${c.rounds.slice(ri+1).map(r=>r.label).join(', ')}) 기록이 지워져요. 계속할까요?`:'확정을 취소하고 점수를 고칠까요?')) return;
+      c.rounds.splice(ri+1); c.rounds[ri].confirmed=false; c.step=ri+1; break;
+    }
+    case 'repToggle': {
+      const rd=c.rounds[c.step-1], p=b.dataset.p;
+      if(hasScores(rd) && !await ask('입력한 패자부활전 점수가 지워져요. 계속할까요?')) return;
+      rd.excluded = rd.excluded.includes(p) ? rd.excluded.filter(x=>x!==p) : rd.excluded.concat(p);
+      rebuildRep(rd); break;
+    }
+    case 'reseed': case 'redraw': {
+      const ri=c.step-1, rd=c.rounds[ri];
+      const nr=makeMainRound(c, act==='redraw'?shuffle(rd.quals):rd.quals); nr.quals=rd.quals;
+      c.rounds[ri]=nr; swapSel=null; break;
+    }
+    case 'swap': {
+      const p=b.dataset.p;
+      if(!swapSel||swapSel===p){ swapSel = swapSel===p?null:p; break; }
+      const rd=c.rounds[c.step-1]; const pos=x=>{ for(const g of rd.groups){ const i=g.players.indexOf(x); if(i>=0) return [g,i]; } };
+      const [g1,i1]=pos(swapSel), [g2,i2]=pos(p); g1.players[i1]=p; g2.players[i2]=swapSel; swapSel=null; break;
+    }
+    case 'mode': { // 이 라운드의 입력 방식 바꾸기 (점수와 등수는 따로 저장돼서 바꿔도 지워지지 않음)
+      const rd=c.rounds[c.step-1]; if(!rd||rd.confirmed) return;
+      S.inputMode=b.dataset.m; rd.groups.forEach(g=>{ g.mode=b.dataset.m; g.ranks=g.ranks||{}; }); break;
+    }
+    case 'interMode': S.interMode=b.dataset.m; S.inputMode=b.dataset.m; break;
+    case 'resetInter': if(!await ask('반 대항전 점수를 모두 지울까요?')) return; S.inter={}; break;
+    case 'big': S.big=!S.big; break;
+    case 'print': window.print(); return;
+    case 'export': {
+      if(DEMO){ say('예시 보기 중에는 백업을 저장할 수 없어요. 예시를 끝낸 뒤 눌러 주세요.'); return; }
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+      a.download=`${(S.eventName||'토너먼트').replace(/[\\/:*?"<>|\s]+/g,'_')}_백업_${new Date().toISOString().slice(0,10)}.json`; a.click(); return;
+    }
+    case 'import': if(DEMO){ say('예시를 끝낸 뒤 불러와 주세요.'); return; } document.getElementById('importFile').click(); return;
+    case 'xls': if(DEMO){ say('예시를 끝낸 뒤 엑셀 명단을 불러와 주세요.'); return; } document.getElementById('xlsFile').click(); return;
+    default: return;
+  }
+  save(); view();
+});
+view();
+</script>
+</body>
+</html>

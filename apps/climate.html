@@ -1,0 +1,603 @@
+<title>해수면 상승 탐구실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 교과서 교수·학습 흐름 그대로 탭 7개 — 도입 → 모형실험 → 해수면 상승 피해 → 기후변화의 영향 → 만화 → 정리 → 선생님 참고 */
+:root{
+  --bg:#eef4f6; --surface:#ffffff; --ink:#15303b; --muted:#557079; --line:#cfdde2;
+  --sea:#1f7fa6; --sea-deep:#0f5878; --ice:#d8f0f7; --gravel:#b49a78; --gravel-dark:#8a7457;
+  --warn:#d9573b; --ok:#2f8f5b; --water:rgba(40,140,190,.55); --chip:#e3eef2; --note:#fff6dc; --note-line:#e7c76a;
+  --table:#d3dbde; --glass:#b9c9cf; --glass-fill:rgba(225,240,245,.35); --tank-water:rgba(120,195,225,.5); --mark:#15303b;
+  --f-display:"Jua","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1b21; --surface:#132831; --ink:#e3eff3; --muted:#9bb4bc; --line:#24414c;
+  --sea:#4fb3da; --sea-deep:#8dd3ee; --ice:#1b3a46; --gravel:#9c8566; --gravel-dark:#76634b;
+  --warn:#f07a5f; --ok:#5cc58b; --water:rgba(70,170,220,.5); --chip:#1c3640; --note:#2e2a1a; --note-line:#8c7631;
+  --table:#2a3a40; --glass:#5d7781; --glass-fill:rgba(120,160,175,.12); --tank-water:rgba(90,175,215,.5); --mark:#e3eff3; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1b21; --surface:#132831; --ink:#e3eff3; --muted:#9bb4bc; --line:#24414c;
+  --sea:#4fb3da; --sea-deep:#8dd3ee; --ice:#1b3a46; --gravel:#9c8566; --gravel-dark:#76634b;
+  --warn:#f07a5f; --ok:#5cc58b; --water:rgba(70,170,220,.5); --chip:#1c3640; --note:#2e2a1a; --note-line:#8c7631;
+  --table:#2a3a40; --glass:#5d7781; --glass-fill:rgba(120,160,175,.12); --tank-water:rgba(90,175,215,.5); --mark:#e3eff3; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.65}
+.wrap{max-width:1040px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:grid;gap:8px;margin-bottom:14px}
+.eyebrow{font-size:14px;color:var(--muted);letter-spacing:.02em}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,5vw,42px);line-height:1.2;margin:0;text-wrap:balance;color:var(--sea-deep)}
+h2{font-family:var(--f-display);font-weight:400;font-size:26px;margin:0;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:400;font-size:20px;margin:0}
+p{margin:0}
+ul,ol{margin:0;padding-left:22px;display:grid;gap:4px}
+.goal{background:var(--ice);border-radius:10px;padding:10px 14px;display:grid;gap:2px}
+.goal b{font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--sea-deep)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+nav button{font:inherit;font-family:var(--f-display);font-size:18px;border:2px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 14px;border-radius:999px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--sea);border-color:var(--sea);color:#fff}
+button:focus-visible,textarea:focus-visible,input:focus-visible,.bin:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+section.panel{display:grid;gap:16px}
+.lead{color:var(--muted)}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--sea-deep);background:var(--chip);border-radius:6px;padding:1px 8px;margin-right:6px;vertical-align:2px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;min-width:0}
+.note{background:var(--note);border:1px solid var(--note-line);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.note b{color:var(--ink)}
+.summary{border-left:5px solid var(--sea);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 16px;display:grid;gap:6px}
+.summary b{font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--sea-deep)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;background:var(--sea);color:#fff}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+textarea,input[type=text]{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical}
+label{font-size:14px;color:var(--muted)}
+details summary{cursor:pointer;font-weight:700;color:var(--sea)}
+details[open] summary{margin-bottom:6px}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+/* 도입 */
+.flow{display:grid;grid-template-columns:5fr 65fr 10fr;gap:6px}
+.flow div{background:var(--chip);border-radius:8px;padding:8px 10px;font-size:14px;min-width:0}
+.flow div b{display:block;font-family:var(--f-display);font-weight:400;font-size:16px;color:var(--sea-deep)}
+@media (max-width:600px){.flow{grid-template-columns:1fr}}
+.glacier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.glacier figure{margin:0;display:grid;gap:6px}
+.glacier svg{width:100%;height:auto;border-radius:10px;display:block}
+.glacier figcaption{font-size:14px;color:var(--muted);text-align:center}
+/* 모형실험 */
+.lab{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.lab{grid-template-columns:1fr}}
+.tank{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;overflow-x:auto}
+.tank svg{width:100%;height:auto;display:block;min-width:300px}
+.side{display:grid;gap:12px;align-content:start;min-width:0}
+.bar{height:22px;background:var(--chip);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--gravel);transition:width .6s}
+.predict{border-left:4px solid var(--warn);padding:8px 12px;background:var(--surface);border-radius:0 10px 10px 0}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:start}
+.steps li::before{content:counter(s);font-family:var(--f-display);font-size:18px;background:var(--sea);color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.supplies{display:flex;flex-wrap:wrap;gap:6px}
+.supplies span{background:var(--chip);border-radius:999px;padding:2px 12px;font-size:15px}
+table.obs{width:100%;border-collapse:collapse;font-size:15px}
+table.obs th,table.obs td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.obs th{background:var(--chip);font-weight:700}
+.tablewrap{overflow-x:auto}
+/* 해수면 차트 */
+.chart{display:grid;gap:10px}
+.chart .r{display:grid;grid-template-columns:120px 1fr 70px;gap:10px;align-items:center}
+.chart .r span{font-size:15px}
+.chart .track{background:var(--chip);height:26px;border-radius:6px;overflow:hidden}
+.chart .track i{display:block;height:100%;background:var(--sea)}
+.chart .r:last-child .track i{background:var(--warn)}
+/* 영향 카드 */
+.impact{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px;align-content:start;min-width:0}
+.impact .k{font-size:13px;font-weight:700;letter-spacing:.02em}
+.impact .k.life{color:var(--warn)} .impact .k.env{color:var(--ok)}
+.impact h3{font-size:19px}
+.impact p{font-size:15px;color:var(--muted)}
+.cards{display:flex;flex-wrap:wrap;gap:10px;min-height:56px}
+.card{font:inherit;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;max-width:100%}
+.card[aria-pressed="true"]{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
+.card.right{border-color:var(--ok)} .card.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
+.card small{display:block;color:var(--muted);font-size:14px}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:600px){.bins{grid-template-columns:1fr}}
+.bin{background:var(--ice);border:2px dashed var(--sea);border-radius:14px;padding:12px;display:grid;gap:10px;align-content:start;cursor:pointer;min-height:160px;min-width:0}
+.bin h3{color:var(--sea-deep)}
+.msg{font-weight:700}
+/* 퀴즈 */
+.quiz{display:grid;gap:12px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px}
+.q .opts button{font:inherit;font-family:var(--f-display);font-size:20px;min-width:72px;padding:6px 16px;border-radius:10px;border:2px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.q .opts button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.q .opts button.wrong{background:var(--warn);border-color:var(--warn);color:#fff}
+.q .why{color:var(--muted);font-size:15px}
+.score{font-family:var(--f-display);font-size:22px;color:var(--sea-deep)}
+.chosung{font-family:var(--f-display);font-size:22px;letter-spacing:.2em;color:var(--warn)}
+/* 만화 */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:inherit;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--sea);border-color:var(--sea);color:#fff}
+.comic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:600px){.comic{grid-template-columns:1fr}}
+.cut{background:var(--surface);border:3px solid var(--ink);border-radius:6px;padding:12px;display:grid;gap:6px;min-width:0}
+.cut b{font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--sea-deep)}
+.cut span{font-size:14px;color:var(--muted)}
+/* 선생님 */
+table.eval{width:100%;border-collapse:collapse;font-size:15px}
+table.eval th,table.eval td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.eval th{background:var(--chip);white-space:nowrap}
+footer{margin-top:28px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">4학년 2학기 과학 · 4. 기후변화와 우리 생활 · 4~5차시(80분) · 과학 92~95쪽 · 실험관찰 56~58쪽</span>
+  <h1>기후변화는 우리 생활과 환경에 어떤 영향을 줄까?</h1>
+  <div class="goal">
+    <b>학습 목표</b>
+    <span>• 해수면 상승 피해 모형실험으로 기후변화가 우리 생활과 환경에 미치는 영향을 예측하고 설명할 수 있다.</span>
+    <span>• 기후변화의 심각성에 관심을 가진다.</span>
+  </div>
+</header>
+
+<nav role="tablist" aria-label="수업 활동">
+  <button role="tab" id="t-intro" aria-controls="p-intro" aria-selected="true">도입</button>
+  <button role="tab" id="t-lab" aria-controls="p-lab" aria-selected="false">① 모형실험</button>
+  <button role="tab" id="t-sea" aria-controls="p-sea" aria-selected="false">② 해수면 상승 피해</button>
+  <button role="tab" id="t-impact" aria-controls="p-impact" aria-selected="false">③ 기후변화의 영향</button>
+  <button role="tab" id="t-comic" aria-controls="p-comic" aria-selected="false">④ 만화로 표현하기</button>
+  <button role="tab" id="t-quiz" aria-controls="p-quiz" aria-selected="false">정리</button>
+  <button role="tab" id="t-teacher" aria-controls="p-teacher" aria-selected="false">선생님 참고</button>
+</nav>
+
+<!-- 도입 -->
+<section class="panel" id="p-intro" role="tabpanel" aria-labelledby="t-intro">
+  <h2>사진 속 모습과 현재 모습 비교하기 <span class="tag">과학 92쪽</span></h2>
+  <div class="glacier" aria-label="빙하가 녹기 전과 후를 나타낸 그림">
+    <figure>
+      <svg viewBox="0 0 300 170" role="img" aria-label="10여 년 전: 산골짜기를 빙하가 두껍게 덮고 있음">
+        <rect width="300" height="170" fill="#bfe3f2"/>
+        <polygon points="0,170 70,40 130,120 180,30 250,110 300,60 300,170" fill="#6f7f8a"/>
+        <polygon points="60,58 70,40 82,62" fill="#fff"/><polygon points="168,52 180,30 194,55" fill="#fff"/>
+        <path d="M70,170 Q110,90 150,85 Q195,90 240,170 Z" fill="#eef9ff" stroke="#9cc9de" stroke-width="2"/>
+        <path d="M110,140 L140,110 M160,130 L185,105 M130,160 L165,125" stroke="#b8dcea" stroke-width="3"/>
+      </svg>
+      <figcaption>10여 년 전 사진 속 모습</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 300 170" role="img" aria-label="현재: 빙하가 거의 사라지고 흔적과 호수만 남음">
+        <rect width="300" height="170" fill="#bfe3f2"/>
+        <polygon points="0,170 70,40 130,120 180,30 250,110 300,60 300,170" fill="#6f7f8a"/>
+        <path d="M70,170 Q110,90 150,85 Q195,90 240,170 Z" fill="#8f8a7c"/>
+        <path d="M140,92 Q150,88 162,93 Q155,100 140,98 Z" fill="#eef9ff"/>
+        <ellipse cx="155" cy="150" rx="60" ry="14" fill="#5aa9cf"/>
+        <path d="M100,150 Q120,135 135,140" stroke="#5f9b4a" stroke-width="4" fill="none"/>
+      </svg>
+      <figcaption>현재 모습</figcaption>
+    </figure>
+  </div>
+  <div class="box">
+    <h3>10여 년 전의 사진 속 모습과 어떤 점이 달라졌나요?</h3>
+    <label for="introAns">생각을 적어 보세요</label>
+    <textarea id="introAns" data-save="introAns" rows="2" placeholder="예: 빙하가 ..."></textarea>
+    <details><summary>예시 답 보기</summary><p>사진 속에는 빙하가 많이 있는데, 현재 모습에는 빙하가 거의 사라지고 흔적만 남아 있습니다.</p></details>
+  </div>
+  <div class="summary">
+    <b>오늘 알아볼 것</b>
+    <p>기후변화로 지구의 평균 기온이 높아지면서 극지방과 육지를 덮고 있던 빙하가 빠르게 녹고 있습니다. 빙하가 녹은 물이 바다로 흘러들어 가서 해수면이 상승하면 우리 생활과 환경에 어떤 영향을 미치게 될지 모형실험으로 알아봅시다.</p>
+  </div>
+  <div class="box">
+    <h3>오늘의 수업 흐름</h3>
+    <div class="flow">
+      <div><b>도입 5분</b>사진 비교</div>
+      <div><b>전개 65분</b>① 해수면 상승 피해 모형실험 → ② 해수면 상승으로 인한 피해 → ③ 기후변화로 인한 영향(심각성) → ④ 만화로 표현하기</div>
+      <div><b>정리 10분</b>생각이 한눈에</div>
+    </div>
+  </div>
+</section>
+
+<!-- ① 모형실험 -->
+<section class="panel" id="p-lab" role="tabpanel" aria-labelledby="t-lab" hidden>
+  <h2>[탐구 활동] 해수면 상승으로 인한 피해 모형실험 하기 <span class="tag">과학 92~93쪽</span><span class="tag">실험관찰 56~57쪽</span></h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>준비물</h3>
+      <div class="supplies"><span>투명한 아크릴 상자</span><span>자갈</span><span>모형(섬, 집, 나무)</span><span>물</span><span>플라스틱 컵</span><span>유성펜</span><span>실험복</span><span>실험용 장갑</span></div>
+      <div class="note"><b>모형 설명</b><span>수조 안의 자갈은 <b>육지</b>를, 물은 <b>바닷물</b>을 의미해요. 물을 한 컵씩 붓는 것은 빙하가 녹은 물이 바다로 흘러드는 것과 같아요.</span></div>
+    </div>
+    <div class="box">
+      <h3>실험해요</h3>
+      <ol class="steps">
+        <li><span>투명한 아크릴 상자에 자갈을 비스듬히 쌓습니다.</span></li>
+        <li><span>자갈이 없는 곳에 섬 모형을 올려놓고, 물을 조금 부은 뒤 물의 높이를 표시합니다. <small class="lead">(물의 높이와 눈높이를 맞춰요)</small></span></li>
+        <li><span>자갈과 물이 맞닿은 곳보다 조금 위에 집 모형과 나무 모형을 올려놓습니다.</span></li>
+        <li><span>물을 한 컵씩 천천히 부으면서 모형에 나타나는 변화를 관찰합니다.</span></li>
+      </ol>
+      <p class="lead" style="font-size:15px"><b style="color:var(--warn)">안전</b> 실험에 사용하는 준비물로 장난치지 않습니다.</p>
+    </div>
+  </div>
+
+  <h3>가상 모형실험으로 미리 예측하기</h3>
+  <div class="lab">
+    <div class="tank">
+      <svg id="tank" viewBox="0 0 600 270" role="img" aria-label="길고 낮은 투명한 아크릴 상자 속 왼쪽 섬 모형, 오른쪽으로 비스듬히 쌓인 자갈과 그 위의 집·나무 모형, 바닥의 물">
+        <defs>
+          <linearGradient id="rock" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#9a927e"/><stop offset=".55" stop-color="#7d7766"/><stop offset="1" stop-color="#5e5a4e"/>
+          </linearGradient>
+          <clipPath id="rockClip"><path d="M72,220 L73,170 Q76,153 96,150 L162,148 Q180,151 181,168 L183,220 Z"/></clipPath>
+          <clipPath id="tankClip"><rect x="32" y="30" width="536" height="190"/></clipPath>
+        </defs>
+        <!-- 책상 -->
+        <rect x="0" y="214" width="600" height="56" fill="var(--table)"/>
+        <!-- 수조 뒷면 테두리 -->
+        <polyline points="30,52 44,40 584,40 584,214 570,226" fill="none" stroke="var(--glass)" stroke-width="2"/>
+        <line x1="44" y1="40" x2="44" y2="214" stroke="var(--glass)" stroke-width="1" opacity=".6"/>
+        <line x1="44" y1="214" x2="584" y2="214" stroke="var(--glass)" stroke-width="1" opacity=".6"/>
+        <!-- 섬 모형 -->
+        <g>
+          <path d="M72,220 L73,170 Q76,153 96,150 L162,148 Q180,151 181,168 L183,220 Z" fill="url(#rock)" stroke="#57524a" stroke-width="1.5"/>
+          <g clip-path="url(#rockClip)" stroke="#4a4740" stroke-width="5" fill="none" opacity=".7">
+            <path d="M70,172 Q100,166 130,172 T190,170"/>
+            <path d="M70,190 Q105,184 135,191 T190,188"/>
+            <path d="M70,207 Q100,201 130,208 T190,205"/>
+          </g>
+          <path d="M84,156 Q92,140 125,141 Q168,139 179,156 Q176,163 160,159 Q130,163 100,160 Q88,162 84,156 Z" fill="#53c43c" stroke="#3a9a2a" stroke-width="1.5"/>
+        </g>
+        <!-- 자갈 (스크립트로 채움) -->
+        <g id="gravel" clip-path="url(#tankClip)"></g>
+        <!-- 집 모형 -->
+        <g>
+          <rect x="324" y="140" width="8" height="13" fill="#f7f4ee" stroke="#b9b4aa"/>
+          <rect x="318" y="168" width="34" height="30" fill="#f7f4ee" stroke="#b9b4aa" stroke-width="1.5"/>
+          <polygon points="313,170 357,170 351,150 319,150" fill="#ef5258" stroke="#c43c43" stroke-width="1.5"/>
+          <rect x="327" y="176" width="16" height="16" fill="#f7f4ee" stroke="#1d1d1d" stroke-width="2"/>
+          <line x1="335" y1="176" x2="335" y2="192" stroke="#1d1d1d" stroke-width="2"/>
+          <line x1="327" y1="184" x2="343" y2="184" stroke="#1d1d1d" stroke-width="2"/>
+        </g>
+        <!-- 나무 모형 -->
+        <g>
+          <rect x="381" y="180" width="4" height="17" fill="#6b4a2e"/>
+          <ellipse cx="383" cy="168" rx="13" ry="15" fill="#2f9a3c" stroke="#1f7a2c" stroke-width="1.5"/>
+          <circle cx="378" cy="163" r="2.2" fill="#49b852"/><circle cx="387" cy="171" r="2.2" fill="#49b852"/><circle cx="382" cy="176" r="1.8" fill="#49b852"/><circle cx="389" cy="161" r="1.8" fill="#49b852"/>
+        </g>
+        <!-- 물 -->
+        <g clip-path="url(#tankClip)">
+          <rect id="water" x="32" y="214" width="536" height="6" fill="var(--tank-water)"/>
+          <line id="surface" x1="32" x2="568" y1="214" y2="214" stroke="var(--sea)" stroke-width="1.5" opacity=".8"/>
+        </g>
+        <!-- 수조 앞면 유리 -->
+        <rect x="30" y="52" width="540" height="174" fill="var(--glass-fill)" stroke="var(--glass)" stroke-width="3" rx="2"/>
+        <rect x="36" y="226" width="16" height="6" rx="2" fill="var(--glass)"/><rect x="548" y="226" width="16" height="6" rx="2" fill="var(--glass)"/>
+        <!-- 유성펜 표시 -->
+        <g id="marks"></g>
+        <!-- 붓는 컵 -->
+        <g id="pourCup" hidden>
+          <g transform="rotate(-35 96 14)">
+            <path d="M78,0 L112,0 L108,30 L82,30 Z" fill="var(--glass-fill)" stroke="var(--glass)" stroke-width="2"/>
+            <path d="M80,14 L110,14 L108,30 L82,30 Z" fill="var(--tank-water)"/>
+          </g>
+          <line id="stream" x1="118" y1="18" x2="118" y2="214" stroke="var(--tank-water)" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <!-- 이름표 -->
+        <g font-family="Jua, sans-serif" font-size="14" fill="var(--ink)" text-anchor="middle">
+          <text x="127" y="252">섬 모형</text><text x="335" y="252">집 모형</text><text x="395" y="252">나무 모형</text><text x="500" y="252">자갈</text>
+        </g>
+        <text id="cupLabel" x="430" y="26" text-anchor="middle" font-size="18" fill="var(--ink)" font-family="Jua, sans-serif">처음 물 높이 (0컵)</text>
+      </svg>
+    </div>
+    <div class="side">
+      <div class="predict"><b>예측해 봐요</b><br><span id="predictText"></span></div>
+      <div class="row">
+        <button class="btn" id="pour">물 한 컵 붓기</button>
+        <button class="btn ghost" id="resetLab">처음으로</button>
+      </div>
+      <div class="box">
+        <div class="row" style="justify-content:space-between"><span>물에 닿지 않는 자갈 면적</span><span class="num" id="landPct">100%</span></div>
+        <div class="bar"><i id="landBar" style="width:100%"></i></div>
+        <span class="lead" style="font-size:14px">처음 면적을 100으로 했을 때의 비율이에요. 교과서처럼 정확한 높이보다 <b>모형에 어떤 변화가 생기는지</b>에 집중해요.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>실험관찰 56~57쪽: 물을 부으면서 모형에서 나타나는 변화</h3>
+    <div class="tablewrap">
+      <table class="obs">
+        <thead><tr><th>물을 부은 횟수</th><th>섬 모형</th><th>집 모형</th><th>나무 모형</th></tr></thead>
+        <tbody id="obsBody"></tbody>
+      </table>
+    </div>
+    <p>모형에서 자갈의 면적 변화를 관찰해 써 봅시다. → <b id="areaAns" class="lead">물을 다 부으면 나타나요.</b></p>
+  </div>
+
+  <div class="summary">
+    <b>정리해요 (과학 93쪽)</b>
+    <p>극지방과 육지의 빙하, 언 땅이 녹으면 해수면이 상승합니다. 해수면이 상승하면 해안가가 물에 잠겨 사람과 동식물이 살 수 있는 육지 면적이 줄어듭니다. 또 해안 생태계가 파괴되고 많은 생물이 위험에 처하게 됩니다.</p>
+  </div>
+</section>
+
+<!-- ② 해수면 상승 피해 -->
+<section class="panel" id="p-sea" role="tabpanel" aria-labelledby="t-sea" hidden>
+  <h2>해수면 상승이 인간 생활과 환경에 미치는 영향 <span class="tag">과학 93쪽</span></h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>빙하가 녹기 전과 녹은 후의 모습</h3>
+      <p>미국 몬태나주의 <b>글레이셔 국립 공원</b>(1910년 → 2021년)</p>
+      <div class="chart" aria-label="글레이셔 국립 공원 빙하 수">
+        <div class="r"><span>100여 년 전</span><div class="track"><i style="width:100%"></i></div><span class="num">100개 넘게</span></div>
+        <div class="r"><span>현재</span><div class="track"><i style="width:20%"></i></div><span class="num">20여 개</span></div>
+      </div>
+      <p class="lead" style="font-size:15px">100여 년 동안 빙하가 5분의 1 정도로 줄어들었어요.</p>
+    </div>
+    <div class="box">
+      <h3>연평균 해수면 상승률</h3>
+      <p class="lead" style="font-size:14px">단위: mm/년 · 자료 출처: 국립해양조사원</p>
+      <div class="chart" aria-label="연평균 해수면 상승률 막대그래프">
+        <div class="r"><span>1991~2000년</span><div class="track"><i style="width:89%"></i></div><span class="num">3.80</span></div>
+        <div class="r"><span>2011~2020년</span><div class="track"><i style="width:100%"></i></div><span class="num">4.27</span></div>
+      </div>
+      <p class="lead" style="font-size:15px">2011~2020년의 연평균 해수면 상승 속도는 1991~2000년에 비해 약 10% 정도 빨라졌어요.</p>
+    </div>
+  </div>
+  <div class="box">
+    <h3>물에 잠겨 육지 면적이 줄어들고 있는 투발루</h3>
+    <p>남태평양의 섬나라 <b>투발루</b>는 섬의 평균 고도가 <b>약 2m</b>밖에 되지 않아요. 해수면이 높아지면서 <b>두 개의 섬이 이미 물에 잠겼고</b>, 나머지 섬도 같은 위험에 처해 있어요. 모형실험에서 섬 모형이 물에 잠긴 것과 같은 일이 실제로 일어나고 있어요.</p>
+  </div>
+  <div class="box">
+    <h3>해수면이 상승하면 우리 생활에 생기는 피해</h3>
+    <div class="grid2">
+      <ul>
+        <li>해안 저지대의 많은 <b>도시가 물에 잠겨요</b>.</li>
+        <li><b>해일</b>에 의한 피해가 많아져요.</li>
+      </ul>
+      <ul>
+        <li>바다 주변 <b>농지에 소금기(염분) 피해</b>가 늘어나요.</li>
+        <li>바닷가 지하수를 <b>마시는 물이나 농사에 쓰기 어려워져요</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">
+    <b>더 알아보기: 바다에 떠 있는 빙산이 녹으면?</b>
+    <span>빙산이나 바다 위에 떠다니는 얼음(유빙)은 이미 일부가 바다에 잠겨 있어서 녹아도 해수면이 거의 높아지지 않아요. 해수면을 높이는 것은 <b>육지 위에 있는 빙하</b>가 녹아 바다로 흘러드는 물이에요.</span>
+  </div>
+  <div class="box">
+    <h3>실험관찰 57쪽: 기후변화로 해수면이 상승하면 인간 생활과 환경에 어떤 피해를 줄지 예측하고 써 봅시다.</h3>
+    <label for="seaAns">나의 예측</label>
+    <textarea id="seaAns" data-save="seaAns" rows="3"></textarea>
+    <details><summary>예시 답 보기</summary><p>해수면이 상승하면 사람과 동식물이 살 수 있는 육지 면적이 점점 줄어들 것이고, 그로 인해 이동하기 어려운 생물은 더욱 살기 힘들어질 것이다.</p></details>
+  </div>
+</section>
+
+<!-- ③ 기후변화의 영향 -->
+<section class="panel" id="p-impact" role="tabpanel" aria-labelledby="t-impact" hidden>
+  <h2>기후변화로 인한 영향(심각성) <span class="tag">과학 94쪽</span></h2>
+  <div class="summary"><p>기후변화는 해수면 상승 외에도 우리 생활과 환경에 심각한 영향을 주고 있습니다. 폭염, 한파가 심해지면서 사람들의 건강을 해치기도 하고, 산불, 태풍도 자주 발생해 우리 생활에 피해를 줍니다. 오랜 가뭄 등으로 식량이 부족해지기도 합니다. 또 많은 생물이 살아갈 터전을 잃기도 합니다.</p></div>
+  <div class="grid3">
+    <div class="impact"><span class="k life">우리 생활</span><h3>폭염이 길어지면서 건강을 해칠 수 있어요</h3><p>폭염, 한파처럼 기온이 극단적으로 변하면 더위나 추위에 약한 사람들이 열이 나거나, 탈수, 구토, 숨쉬기 어려움 등의 병에 걸려요.</p></div>
+    <div class="impact"><span class="k life">우리 생활</span><h3>산불이 자주 발생해요</h3><p>기온이 오르고 습도가 낮아지면서 숲이 건조해져 큰 산불이 자주 일어나요.</p></div>
+    <div class="impact"><span class="k life">우리 생활</span><h3>태풍이 자주 발생해요</h3><p>바닷물의 온도가 올라가면서 태풍이 자주 생기고 힘도 더 강해져요.</p></div>
+    <div class="impact"><span class="k life">우리 생활</span><h3>식량이 부족해져요</h3><p>원래 사막이 아니었던 곳이 점점 사막으로 변해 농작물을 기르기 어려워져요.</p></div>
+    <div class="impact"><span class="k env">환경</span><h3>바닷물의 온도가 높아져 바다 생태계가 파괴돼요</h3><p>바닷물이 따뜻해지면서 바닷속에 사는 물고기 종류가 바뀌고 바다 생태계가 위협을 받아요.</p></div>
+    <div class="impact"><span class="k env">환경</span><h3>기후변화에 적응하지 못한 동물이 멸종 위기에 처해요</h3><p>환경이 너무 빨리 변해서 생물이 적응하지 못하고 멸종 위기에 놓이기도 해요.</p></div>
+  </div>
+
+  <h3>카드 분류 활동: 우리 생활일까, 환경일까?</h3>
+  <p class="lead">카드를 누른 뒤 아래 상자를 누르면 옮겨져요. 다 옮기면 [확인하기]를 누르세요.</p>
+  <div class="cards" id="deck"></div>
+  <div class="bins">
+    <div class="bin" id="bin-life" tabindex="0" role="button" aria-label="우리 생활 상자"><h3>우리 생활에 주는 영향</h3><div class="cards"></div></div>
+    <div class="bin" id="bin-env" tabindex="0" role="button" aria-label="환경 상자"><h3>환경에 주는 영향</h3><div class="cards"></div></div>
+  </div>
+  <div class="row"><button class="btn" id="checkSort">확인하기</button><button class="btn ghost" id="resetSort">다시 하기</button><span class="msg" id="sortMsg" aria-live="polite"></span></div>
+</section>
+
+<!-- ④ 만화 -->
+<section class="panel" id="p-comic" role="tabpanel" aria-labelledby="t-comic" hidden>
+  <h2>[탐구 활동] 기후변화로 인한 영향을 만화로 표현하기 <span class="tag">과학 95쪽</span><span class="tag">실험관찰 58쪽</span></h2>
+  <div class="box">
+    <h3>활동해요</h3>
+    <ol class="steps">
+      <li><span>기후변화의 심각성을 알릴 수 있는 주제를 정해 봅시다.</span></li>
+      <li><span>정한 주제에 따라 만화 줄거리를 생각해 보고, 한 컷~네 컷 만화를 그려 봅시다.</span></li>
+    </ol>
+    <p class="lead" style="font-size:15px">준비물: 그림 도구 · 아래에 줄거리를 먼저 짠 뒤 실험관찰 58쪽에 그려요. 적은 내용은 이 기기에 저장돼요.</p>
+  </div>
+  <div class="chips" id="topics"></div>
+  <div><label for="topicInput">내 주제</label><input type="text" id="topicInput" placeholder="예: 기후변화가 바다 생물에게 미치는 영향"></div>
+  <div class="comic" id="comic"></div>
+  <div class="row"><button class="btn ghost" id="sample">예시 불러오기</button><button class="btn ghost" id="clearComic">모두 지우기</button><button class="btn" id="copyComic">줄거리 복사</button><span class="msg" id="comicMsg" aria-live="polite"></span></div>
+  <div class="summary">
+    <b>정리해요</b>
+    <p>완성한 만화를 친구들에게 소개해 봅시다. 기후변화는 전 세계적으로 심각한 문제이지만, 기후변화를 여러 사람에게 알리고, 기후변화에 대응하기 위한 실천을 계속한다면 문제를 해결할 수 있습니다.</p>
+    <p class="lead" style="font-size:15px">완성한 만화를 촬영하고 공유 플랫폼에 올려 기후변화의 심각성을 알려 보세요.</p>
+  </div>
+</section>
+
+<!-- 정리 -->
+<section class="panel" id="p-quiz" role="tabpanel" aria-labelledby="t-quiz" hidden>
+  <h2>생각이 한눈에 <span class="tag">과학 95쪽</span></h2>
+  <div class="box">
+    <h3>1. 기후변화로 극지방과 육지의 빙하, 언 땅이 녹으면서 <span class="chosung">ㅎㅅㅁ</span> 이 상승하고 있습니다.</h3>
+    <div class="row"><label for="chosungIn" style="font-size:16px">정답</label><input type="text" id="chosungIn" style="max-width:180px"><button class="btn" id="chosungBtn">확인</button><span class="msg" id="chosungMsg" aria-live="polite"></span></div>
+  </div>
+  <div class="box">
+    <h3>2. 기후변화가 갯벌의 생물에게 어떤 피해를 줄지 이야기해 봅시다.</h3>
+    <textarea id="mudAns" data-save="mudAns" rows="2"></textarea>
+    <details><summary>예시 답 보기</summary><ul><li>해수면이 상승해 갯벌의 식물이 살아갈 공간이 줄어든다.</li><li>급격한 변화에 적응하지 못하고 갯벌의 생물이 멸종할 수 있다.</li></ul></details>
+  </div>
+  <div class="row" style="justify-content:space-between"><h2>확인 퀴즈</h2><span class="score" id="score" aria-live="polite">0 / 0</span></div>
+  <div class="quiz" id="quiz"></div>
+  <div class="row"><button class="btn ghost" id="resetQuiz">퀴즈 다시 풀기</button></div>
+</section>
+
+<!-- 선생님 참고 -->
+<section class="panel" id="p-teacher" role="tabpanel" aria-labelledby="t-teacher" hidden>
+  <h2>선생님 참고 (교사용 지도서)</h2>
+  <div class="box">
+    <h3>성취기준</h3>
+    <p><b>[4과16-02]</b> 기후변화의 심각성에 관심을 가지고, 기후변화가 우리 생활과 환경에 미치는 영향을 설명할 수 있다.</p>
+  </div>
+  <div class="box">
+    <h3>평가 기준</h3>
+    <div class="tablewrap"><table class="eval">
+      <tr><th>지식·이해</th><td>기후변화로 인한 해수면 상승이 우리 생활과 환경에 미치는 영향을 설명할 수 있다.</td></tr>
+      <tr><th>과정·기능</th><td>해수면 상승 피해 모형실험에서 변화를 관찰할 수 있다.</td></tr>
+      <tr><th>가치·태도</th><td>기후변화의 심각성에 관심을 가지고, 만화로 표현하기 활동에 적극적으로 참여했다.</td></tr>
+    </table></div>
+  </div>
+  <div class="grid2">
+    <div class="box">
+      <h3>지도상의 유의점</h3>
+      <ul>
+        <li>해수면 상승으로 발생할 수 있는 변화를 예상할 수 있도록 지도한다.</li>
+        <li>해수면 상승이 인간과 환경에 미치는 심각한 영향을 진지하게 생각하는 태도로 참여하게 한다.</li>
+        <li>물의 높이를 표시할 때에는 물의 높이와 눈높이를 맞춰 측정하게 한다.</li>
+        <li>정량적인 높이 변화보다 높이 변화로 우리 생활과 환경에 어떤 영향을 주었는지 관찰하는 데 초점을 둔다.</li>
+        <li>인간 활동이 기후변화에 영향을 주고, 기후변화가 다시 인간과 생물에게 돌아오고 있음을 알고 생태 감수성을 기르게 한다.</li>
+        <li>기후변화를 배우며 지나친 불안감을 느끼지 않도록 한다.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>준비물 길잡이</h3>
+      <ul>
+        <li>자갈은 수조용 자갈 0호와 1호를 섞어 쓰면 빈틈이 줄어 물 높이 변화를 관찰하기 쉽다.</li>
+        <li>자갈은 처음 쓸 때 가루가 나올 수 있으니 한 번 씻어서 사용한다.</li>
+      </ul>
+      <h3>만화 활동 팁</h3>
+      <ul><li>기후변화 최신 뉴스 사진 자료를 보여 주면 만화 아이디어를 구상하는 데 도움이 된다.</li></ul>
+    </div>
+  </div>
+</section>
+
+<footer>다음 시간(6차시): 기후변화에 어떻게 대응할 수 있을까? · 기후변화에 대응하는 방법을 조사해 봅시다. (실험관찰 59쪽)</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* 탭 */
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function show(id){tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);document.getElementById(t.getAttribute('aria-controls')).hidden=!on});store.set('tab2',id)}
+tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);window.scrollTo({top:0})}));
+const savedTab=store.get('tab2'); if(savedTab&&document.getElementById(savedTab))show(savedTab);
+
+/* 서술형 답 저장 */
+document.querySelectorAll('textarea[data-save]').forEach(el=>{const k='ans-'+el.dataset.save;el.value=store.get(k)||'';el.addEventListener('input',()=>store.set(k,el.value))});
+
+/* ① 모형실험 */
+const FLOOR=220, START=214, STEP=23, MAXCUP=3, RIGHT=567;
+const NS='http://www.w3.org/2000/svg';
+const mk=(tag,attrs,txt)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;return e};
+/* 자갈 비탈의 윗면 (왼쪽 물가 → 오른쪽 위) */
+const SLOPE=[[226,220],[262,204],[300,197],[425,193],[500,160],[RIGHT,128]];
+const slopeY=x=>{for(let i=1;i<SLOPE.length;i++){const[a,b]=SLOPE[i-1],[c,d]=SLOPE[i];if(x<=c)return b+(d-b)*(x-a)/(c-a)}return SLOPE.at(-1)[1]};
+const slopeX=y=>{for(let i=1;i<SLOPE.length;i++){const[a,b]=SLOPE[i-1],[c,d]=SLOPE[i];if(y>=d)return a+(c-a)*(b-y)/(b-d)}return RIGHT};
+(function drawGravel(){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const cols=['#2e3236','#3d4247','#4a5056','#5a6167','#6c747a','#7d868c'];const g=$('#gravel');
+  for(let x=SLOPE[0][0]-4;x<=RIGHT+4;x+=7){const top=slopeY(Math.min(RIGHT,Math.max(SLOPE[0][0],x)));
+    for(let y=FLOOR+2;y>top-2;y-=5.5){const yy=y+(rnd()-.5)*3,xx=x+(rnd()-.5)*5;const depth=(FLOOR-yy)/(FLOOR-top+1);
+      const c=cols[Math.min(cols.length-1,Math.floor(rnd()*3+depth*3))];
+      g.append(mk('ellipse',{cx:xx.toFixed(1),cy:yy.toFixed(1),rx:(3.6+rnd()*2.6).toFixed(1),ry:(2.6+rnd()*1.8).toFixed(1),transform:`rotate(${(rnd()*60-30).toFixed(0)} ${xx.toFixed(1)} ${yy.toFixed(1)})`,fill:c,stroke:'#22262a','stroke-width':.6}))}}})();
+const initWidth=RIGHT-slopeX(START);
+const stages=[
+  {pred:'물을 한 컵 부으면 무엇이 먼저 물에 잠길까요?'},
+  {pred:'한 컵 더 부으면 집과 나무 모형은 어떻게 될까요?',island:'아랫부분이 물에 잠겼다.',house:'아랫부분이 물에 잠기기 시작했다.',tree:'줄기 아랫부분이 물에 잠기기 시작했다.'},
+  {pred:'마지막 한 컵! 남는 땅은 얼마나 될까요?',island:'절반보다 더 많이 물에 잠겼다.',house:'창문이 다 잠기고 지붕 아래까지 물에 잠겼다.',tree:'줄기가 다 잠기고 중간 부분까지 물에 잠겼다.'},
+  {pred:'실험 끝! 자갈 면적은 처음과 비교해 어떻게 변했나요?',island:'거의 다 잠기고 초록색 꼭대기만 조금 보인다.',house:'지붕까지 잠기고 굴뚝만 보인다.',tree:'완전히 물에 잠겼다.'}
+];
+let cup=0, level=START, anim=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function drawWater(y){$('#water').setAttribute('y',y);$('#water').setAttribute('height',FLOOR-y);$('#surface').setAttribute('y1',y);$('#surface').setAttribute('y2',y);$('#stream').setAttribute('y2',y)}
+function addMark(y,n){$('#marks').append(mk('line',{x1:34,x2:50,y1:y,y2:y,stroke:'var(--mark)','stroke-width':2.5}),mk('text',{x:20,y:y+4,'font-size':12,fill:'var(--mark)','font-family':'Jua, sans-serif','text-anchor':'middle'},n))}
+function updateMeter(){const w=Math.max(0,RIGHT-slopeX(level));const pct=Math.round(w/initWidth*100);$('#landPct').textContent=pct+'%';$('#landBar').style.width=pct+'%'}
+function renderObs(){const b=$('#obsBody');b.innerHTML='';for(let i=1;i<=MAXCUP;i++){const s=stages[i],tr=document.createElement('tr');const shown=i<=cup;
+  tr.innerHTML=`<th>${i}컵</th>`+['island','house','tree'].map(k=>`<td>${shown?s[k]:'<span class="lead">?</span>'}</td>`).join('');b.append(tr)}
+  $('#areaAns').textContent=cup>=MAXCUP?'점점 줄어들었다.':'물을 다 부으면 나타나요.';$('#areaAns').className=cup>=MAXCUP?'':'lead'}
+function renderLab(){$('#cupLabel').textContent=cup?`물 ${cup}컵 부음`:'처음 물 높이 (0컵)';$('#predictText').textContent=stages[cup].pred;$('#pour').disabled=cup>=MAXCUP;updateMeter();renderObs()}
+$('#pour').addEventListener('click',()=>{if(cup>=MAXCUP)return;const next=cup+1;const from=level,to=START-STEP*next;cancelAnimationFrame(anim);$('#pour').disabled=true;
+  const done=()=>{cup=next;level=to;drawWater(to);addMark(to,cup);$('#pourCup').hidden=true;renderLab()};
+  if(reduce){done();return}
+  $('#pourCup').hidden=false;
+  const t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/900);level=from+(to-from)*(1-Math.pow(1-k,3));drawWater(level);updateMeter();k<1?anim=requestAnimationFrame(step):done()};anim=requestAnimationFrame(step)});
+$('#resetLab').addEventListener('click',()=>{cancelAnimationFrame(anim);$('#pourCup').hidden=true;cup=0;level=START;drawWater(START);$('#marks').innerHTML='';addMark(START,0);renderLab()});
+addMark(START,0);renderLab();
+
+/* ③ 분류 */
+const CARDS=[
+  {t:'폭염·한파가 심해져 건강을 해쳐요',c:'life',why:'더위나 추위에 약한 사람들이 병에 걸려요.'},
+  {t:'산불이 자주 발생해요',c:'life',why:'숲이 건조해져 큰 산불이 나고 집과 마을이 피해를 입어요.'},
+  {t:'태풍이 자주 발생해요',c:'life',why:'바닷물 온도가 올라 태풍이 잦아지고 강해져 생활에 피해를 줘요.'},
+  {t:'식량이 부족해져요',c:'life',why:'땅이 사막으로 변하고 오랜 가뭄으로 먹을거리가 줄어요.'},
+  {t:'해안 저지대 도시가 물에 잠겨요',c:'life',why:'해수면 상승으로 사람들이 살 곳을 잃어요.'},
+  {t:'바다 주변 농지에 소금기 피해가 생겨요',c:'life',why:'농사를 짓기 어려워져 우리 생활에 피해를 줘요.'},
+  {t:'바다 생태계가 파괴돼요',c:'env',why:'바닷물 온도가 높아져 바닷속 물고기 종류가 바뀌어요.'},
+  {t:'적응하지 못한 동물이 멸종 위기에 처해요',c:'env',why:'환경이 너무 빨리 변해 생물이 적응하지 못해요.'},
+  {t:'해안 생태계가 파괴돼요',c:'env',why:'해안가가 물에 잠겨 많은 생물이 위험에 처해요.'},
+  {t:'갯벌 생물이 살 공간이 줄어들어요',c:'env',why:'해수면이 올라 갯벌 식물이 살아갈 공간이 줄어요.'}
+];
+let picked=null, place={}, order=[];
+function cardBtn(i){const b=document.createElement('button');b.className='card';b.type='button';b.textContent=CARDS[i].t;b.dataset.i=i;b.setAttribute('aria-pressed',picked===i);
+  b.addEventListener('click',e=>{e.stopPropagation();picked=picked===i?null:i;renderSort()});return b}
+function renderSort(){const deck=$('#deck');deck.innerHTML='';const L=$('#bin-life .cards'),E=$('#bin-env .cards');L.innerHTML='';E.innerHTML='';
+  order.forEach(i=>{(place[i]==='life'?L:place[i]==='env'?E:deck).append(cardBtn(i))});
+  if(!deck.children.length)deck.innerHTML='<span class="lead">카드를 모두 옮겼어요. 확인해 볼까요?</span>'}
+function drop(bin){if(picked===null)return;place[picked]=bin;picked=null;$('#sortMsg').textContent='';renderSort()}
+['life','env'].forEach(k=>{const el=$('#bin-'+k);el.addEventListener('click',()=>drop(k));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();drop(k)}})});
+function shuffle(){order=CARDS.map((_,i)=>i).sort(()=>Math.random()-.5)}
+$('#checkSort').addEventListener('click',()=>{renderSort();let right=0,placed=0;document.querySelectorAll('.bin .card').forEach(b=>{const i=+b.dataset.i;placed++;const ok=CARDS[i].c===place[i];if(ok)right++;b.classList.add(ok?'right':'wrong');const s=document.createElement('small');s.textContent=(ok?'맞아요! ':'다시 생각해 봐요. ')+CARDS[i].why;b.append(s)});
+  $('#sortMsg').textContent=placed<CARDS.length?`${CARDS.length-placed}장이 남았어요. 지금까지 ${right}장 정답!`:`${CARDS.length}장 중 ${right}장 정답!`});
+$('#resetSort').addEventListener('click',()=>{place={};picked=null;shuffle();$('#sortMsg').textContent='';renderSort()});
+shuffle();renderSort();
+
+/* 정리: 초성 */
+$('#chosungBtn').addEventListener('click',()=>{const v=$('#chosungIn').value.replace(/\s/g,'');$('#chosungMsg').textContent=v==='해수면'?'정답! 해수면':'다시 생각해 봐요. 바닷물 표면의 높이를 뭐라고 할까요?';$('#chosungMsg').style.color=v==='해수면'?'var(--ok)':'var(--warn)'});
+
+/* 정리: 퀴즈 */
+const QUIZ=[
+  {q:'지구의 평균 기온이 (     )지면서 극지방과 육지의 빙하, 언 땅이 녹고 있다.',o:['높아','낮아'],a:0,why:'지구의 평균 기온이 높아지면서 빙하와 언 땅이 녹고 있어요.'},
+  {q:'모형실험에서 물을 부을수록 물에 닿지 않는 자갈의 면적은 (     ).',o:['늘어났다','줄어들었다'],a:1,why:'자갈은 육지를 나타내요. 해수면이 높아지면 육지 면적이 줄어들어요.'},
+  {q:'해수면이 높아지게 만드는 것은 (     )이/가 녹은 물이다.',o:['바다에 떠 있는 빙산','육지 위의 빙하'],a:1,why:'빙산은 이미 일부가 바다에 잠겨 있어요. 육지 위 빙하가 녹아 흘러들 때 해수면이 높아져요.'},
+  {q:'기후변화로 식량이 부족해지기도 한다.',o:['O','X'],a:0,why:'오랜 가뭄과 사막화로 식량이 부족해져요.'},
+  {q:'기후변화로 폭우가 쏟아져 산불이 적게 발생한다.',o:['O','X'],a:1,why:'숲이 건조해져 산불은 오히려 자주 발생해요.'},
+  {q:'폭염이나 한파가 심해지면서 건강을 해치는 사람이 발생한다.',o:['O','X'],a:0,why:'더위나 추위에 약한 사람들이 병에 걸리기도 해요.'},
+  {q:'2011~2020년의 연평균 해수면 상승 속도는 1991~2000년보다 느려졌다.',o:['O','X'],a:1,why:'3.80mm에서 4.27mm로 약 10% 빨라졌어요.'},
+  {q:'바닷물의 온도가 높아지면 태풍이 자주 발생하고 세력이 강해진다.',o:['O','X'],a:0,why:'따뜻한 바닷물은 태풍을 자주, 강하게 만들어요.'}
+];
+let answered={};
+function renderQuiz(){const box=$('#quiz');box.innerHTML='';QUIZ.forEach((it,i)=>{const d=document.createElement('div');d.className='q';
+  d.innerHTML=`<p><b>${i+1}.</b> ${it.q}</p><div class="opts"></div><p class="why" hidden></p>`;
+  const opts=d.querySelector('.opts');it.o.forEach((o,j)=>{const b=document.createElement('button');b.type='button';b.textContent=o;
+    b.addEventListener('click',()=>{if(i in answered)return;answered[i]=j;b.classList.add(j===it.a?'right':'wrong');if(j!==it.a)opts.children[it.a].classList.add('right');const w=d.querySelector('.why');w.hidden=false;w.textContent=(j===it.a?'정답! ':'정답은 「'+it.o[it.a]+'」. ')+it.why;score()});opts.append(b)});box.append(d)});score()}
+function score(){const n=Object.keys(answered).length;const r=Object.entries(answered).filter(([i,j])=>QUIZ[i].a===j).length;$('#score').textContent=`${r} / ${n}`+(n===QUIZ.length?` (전체 ${QUIZ.length}문제)`:'')}
+$('#resetQuiz').addEventListener('click',()=>{answered={};renderQuiz()});renderQuiz();
+
+/* ④ 만화 */
+const TOPICS=['폭염으로 인한 피해','식량 부족의 심각성','기후변화가 동물에게 가져온 변화','멸종 위기에 처한 동물','바다 생물에게 미치는 영향','홍수가 우리 생활에 미치는 영향'];
+const CUTS=[['1컷','평소 모습: 기후변화 전의 모습'],['2컷','변화 시작: 기온이 오르며 생긴 변화'],['3컷','피해: 사람·동식물이 겪는 어려움'],['4컷','메시지: 알리고 싶은 말']];
+const SAMPLE={topic:'기후변화가 바다 생물에게 미치는 영향',cuts:[
+  ['알록달록한 산호초 사이로 물고기들이 헤엄친다.','물고기: "우리 집 산호초는 정말 예뻐!"'],
+  ['바닷물이 점점 따뜻해지고 산호가 하얗게 변한다.','물고기: "어? 물이 왜 이렇게 뜨겁지?"'],
+  ['산호가 죽고 물고기들이 살 곳을 잃고 떠난다.','물고기: "우리 집이 사라졌어… 어디로 가야 하지?"'],
+  ['물고기가 독자를 바라본다.','"기후변화를 막아야 바다 친구들이 살 수 있어요!"']]};
+let comic=store.get('comic')||{topic:'',cuts:CUTS.map(()=>['',''])};
+function saveComic(){store.set('comic',comic)}
+function renderComic(){$('#topicInput').value=comic.topic;const tp=$('#topics');tp.innerHTML='';TOPICS.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',comic.topic===t);b.addEventListener('click',()=>{comic.topic=t;saveComic();renderComic()});tp.append(b)});
+  const c=$('#comic');c.innerHTML='';CUTS.forEach(([n,h],i)=>{const d=document.createElement('div');d.className='cut';
+    d.innerHTML=`<b>${n}</b><span>${h}</span><label for="scene${i}">장면</label><textarea id="scene${i}" rows="2"></textarea><label for="line${i}">대사</label><textarea id="line${i}" rows="2"></textarea>`;
+    const s=d.querySelector('#scene'+i),l=d.querySelector('#line'+i);s.value=comic.cuts[i][0];l.value=comic.cuts[i][1];
+    s.addEventListener('input',()=>{comic.cuts[i][0]=s.value;saveComic()});l.addEventListener('input',()=>{comic.cuts[i][1]=l.value;saveComic()});c.append(d)})}
+$('#topicInput').addEventListener('input',e=>{comic.topic=e.target.value;saveComic();document.querySelectorAll('#topics button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===comic.topic))});
+$('#sample').addEventListener('click',()=>{comic=JSON.parse(JSON.stringify(SAMPLE));saveComic();renderComic();$('#comicMsg').textContent='예시를 불러왔어요.'});
+$('#clearComic').addEventListener('click',()=>{comic={topic:'',cuts:CUTS.map(()=>['',''])};saveComic();renderComic();$('#comicMsg').textContent='지웠어요.'});
+$('#copyComic').addEventListener('click',()=>{const txt=`주제: ${comic.topic}\n`+CUTS.map(([n],i)=>`${n} 장면: ${comic.cuts[i][0]}\n    대사: ${comic.cuts[i][1]}`).join('\n');
+  navigator.clipboard.writeText(txt).then(()=>$('#comicMsg').textContent='복사했어요.').catch(()=>{$('#comicMsg').textContent='복사가 막혀 있어요. 직접 선택해 복사하세요.'})});
+renderComic();
+</script>

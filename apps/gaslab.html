@@ -1,0 +1,223 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>여러 가지 기체 실험실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* Layout: 실험 노트 한 장 — 상단 탭 3개, 왼쪽 실험 장면(canvas), 오른쪽 조작·관찰 기록 */
+:root{
+  --bg:#eef3f1; --paper:#fbfdfc; --grid:#dbe6e2; --ink:#1f3a36; --muted:#5a7470;
+  --accent:#0f7d6e; --warm:#e0703a; --cool:#2f7fc4; --particle:#0f7d6e; --line:#c4d4cf;
+  --f-display:"Jua","Gowun Dodum",system-ui,sans-serif;
+  --f-body:"Gowun Dodum",system-ui,"Apple SD Gothic Neo",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13201e; --paper:#1a2a27; --grid:#233733; --ink:#e3efec; --muted:#9db6b1;
+  --accent:#4cc2ae; --warm:#f08a55; --cool:#6fb0ea; --particle:#5fd3bf; --line:#2f4642; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13201e; --paper:#1a2a27; --grid:#233733; --ink:#e3efec; --muted:#9db6b1;
+  --accent:#4cc2ae; --warm:#f08a55; --cool:#6fb0ea; --particle:#5fd3bf; --line:#2f4642; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
+.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header h1{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,5vw,40px);margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted)}
+.tag{display:inline-block;font-size:13px;letter-spacing:.04em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 10px;margin-bottom:6px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{font-family:var(--f-display);font-size:18px;border:2px solid var(--line);background:var(--paper);color:var(--ink);
+  padding:8px 16px;border-radius:12px;cursor:pointer}
+.tabs button[aria-selected="true"]{border-color:var(--accent);background:var(--accent);color:var(--paper)}
+.tabs button:focus-visible,.choice:focus-visible,.btn:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-position:-1px -1px}
+.lab{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:720px){.lab{grid-template-columns:1fr}}
+.stage{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0}
+.q{margin:0;color:var(--muted)}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choice{font-family:var(--f-body);font-size:15px;border:2px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer}
+.choice[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.readout{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:12px;font-variant-numeric:tabular-nums}
+.readout dt{color:var(--muted)} .readout dd{margin:0;font-weight:700}
+.note{background:var(--paper);border-left:4px solid var(--warm);padding:10px 12px;border-radius:0 10px 10px 0}
+.btn{font-family:var(--f-display);font-size:17px;border:none;background:var(--accent);color:var(--paper);padding:10px 16px;border-radius:10px;cursor:pointer}
+.result{min-height:3.2em}
+.teacher{display:flex;flex-direction:column;gap:10px}
+.teacher h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0}
+.teacher p{margin:0;color:var(--muted)}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;font-family:var(--f-body);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="tag">4학년 과학 · 여러 가지 기체</span>
+    <h1>여러 가지 기체 실험실</h1>
+    <p>눈에 보이지 않는 기체 알갱이를 직접 움직여 보며 관찰해 봐요.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t0" aria-selected="true" data-tab="0">① 눌러 보기</button>
+    <button role="tab" id="t1" aria-selected="false" data-tab="1">② 데워 보기</button>
+    <button role="tab" id="t2" aria-selected="false" data-tab="2">③ 기체 탐정</button>
+  </div>
+
+  <section class="sheet">
+    <div class="lab">
+      <div class="stage"><canvas id="cv" width="640" height="480" aria-label="기체 실험 장면"></canvas></div>
+      <div class="panel" id="panel"></div>
+    </div>
+  </section>
+
+  <section class="sheet teacher">
+    <h2>선생님용 메모 · Gemini Canvas로 다시 만들기</h2>
+    <p>이 예시는 아이디어 확인용이에요. 수업에서는 아래 프롬프트로 Gemini Canvas에서 직접 만들어 보세요.</p>
+    <pre id="prompt">초등학교 4학년 과학 '여러 가지 기체' 단원용 웹 시뮬레이션을 만들어 줘.
+탭 3개로 구성해 줘.
+1) 주사기 피스톤을 누르는 힘을 4단계로 고르면 공기 부피와 알갱이 사이 간격이 줄어드는 모습
+2) 고무풍선을 씌운 삼각 플라스크를 얼음물/실온/따뜻한 물에 넣으면 풍선 크기와 알갱이 빠르기가 바뀌는 모습
+3) 정체를 모르는 기체 병 2개에 '향불 넣기', '석회수 넣기', '색과 냄새 관찰' 실험을 해서 산소와 이산화 탄소를 맞히는 탐정 놀이
+글자는 크고 쉬운 말로, 학생이 직접 고르고 결과를 보게 해 줘.</pre>
+    <div><button class="btn" id="copy" type="button">프롬프트 복사</button> <span id="copied" class="q"></span></div>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),panel=document.getElementById('panel');
+const W=640,H=480;
+const dpr=Math.min(window.devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tab=0,state={press:0,temp:1,bottle:null,tests:{},guess:null};
+const parts=Array.from({length:22},()=>({x:Math.random(),y:Math.random(),vx:Math.random()*2-1,vy:Math.random()*2-1}));
+
+function step(box,speed){
+  for(const p of parts){
+    p.x+=p.vx*speed/box.w;p.y+=p.vy*speed/box.h;
+    if(p.x<0){p.x=0;p.vx*=-1} if(p.x>1){p.x=1;p.vx*=-1}
+    if(p.y<0){p.y=0;p.vy*=-1} if(p.y>1){p.y=1;p.vy*=-1}
+  }
+}
+function dots(box,r){
+  ctx.fillStyle=css('--particle');
+  for(const p of parts){ctx.beginPath();ctx.arc(box.x+r+p.x*(box.w-2*r),box.y+r+p.y*(box.h-2*r),r,0,7);ctx.fill()}
+}
+function label(t,x,y,size=18,col='--ink',align='center'){ctx.fillStyle=css(col);ctx.font=`${size}px Jua, sans-serif`;ctx.textAlign=align;ctx.fillText(t,x,y)}
+
+/* ① 압력 */
+const PRESS=[{n:'누르지 않음',p:1},{n:'약하게',p:1.5},{n:'세게',p:2},{n:'아주 세게',p:2.5}];
+function drawPress(){
+  const vol=40/PRESS[state.press].p, bx=110, len=vol*9, by=180, bh=120;
+  ctx.strokeStyle=css('--ink');ctx.lineWidth=3;
+  ctx.strokeRect(bx,by,360,bh);
+  // 눈금
+  ctx.lineWidth=1;for(let i=0;i<=40;i+=5){const x=bx+i*9;ctx.beginPath();ctx.moveTo(x,by);ctx.lineTo(x,by+(i%10?10:18));ctx.stroke();if(i%10==0)label(String(i),x,by-8,14,'--muted')}
+  label('mL',bx+372,by-8,14,'--muted','left');
+  // 막힌 끝
+  ctx.fillStyle=css('--ink');ctx.fillRect(bx-14,by+bh/2-12,14,24);
+  // 피스톤
+  const px=bx+len;ctx.fillStyle=css('--cool');ctx.fillRect(px,by+4,12,bh-8);
+  ctx.fillStyle=css('--line');ctx.fillRect(px+12,by+bh/2-6,560-px,12);
+  ctx.fillStyle=css('--cool');ctx.fillRect(560,by+bh/2-34,16,68);
+  // 손 힘 화살표
+  if(state.press>0){ctx.strokeStyle=css('--warm');ctx.lineWidth=4+state.press*2;ctx.beginPath();ctx.moveTo(630,by+bh/2);ctx.lineTo(585,by+bh/2);ctx.stroke();
+    ctx.fillStyle=css('--warm');ctx.beginPath();ctx.moveTo(580,by+bh/2);ctx.lineTo(596,by+bh/2-12);ctx.lineTo(596,by+bh/2+12);ctx.fill()}
+  const box={x:bx+3,y:by+3,w:len-6,h:bh-6};step(box,reduce?0:2);dots(box,7);
+  label(`공기 부피 약 ${Math.round(vol)} mL`,W/2,380,24,'--accent');
+  label('주사기 끝은 막혀 있어요',W/2,90,18,'--muted');
+}
+function panelPress(){
+  panel.innerHTML=`<h2>주사기를 눌러 보아요</h2>
+  <p class="q">끝을 막은 주사기 피스톤을 누르면 안의 공기는 어떻게 될까요?</p>
+  <div class="choices">${PRESS.map((o,i)=>`<button class="choice" type="button" aria-pressed="${i==state.press}" data-v="${i}">${o.n}</button>`).join('')}</div>
+  <dl class="readout"><dt>누르는 힘</dt><dd>${PRESS[state.press].n}</dd><dt>공기 부피</dt><dd>약 ${Math.round(40/PRESS[state.press].p)} mL</dd><dt>알갱이 사이</dt><dd>${['넓어요','조금 좁아요','좁아요','아주 좁아요'][state.press]}</dd></dl>
+  <div class="note">세게 누를수록 기체의 부피가 더 많이 줄어들어요. 알갱이 수는 그대로이고, 알갱이 사이 간격이 좁아진 거예요.</div>`;
+  panel.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{state.press=+b.dataset.v;panelPress()});
+}
+
+/* ② 온도 */
+const TEMP=[{n:'얼음물',r:22,s:.8,c:'--cool'},{n:'실온',r:42,s:2,c:'--muted'},{n:'따뜻한 물',r:70,s:4,c:'--warm'}];
+function drawTemp(){
+  const t=TEMP[state.temp];
+  // 수조
+  ctx.fillStyle=css(t.c);ctx.globalAlpha=.18;ctx.fillRect(120,300,400,140);ctx.globalAlpha=1;
+  ctx.strokeStyle=css('--ink');ctx.lineWidth=3;ctx.strokeRect(120,300,400,140);
+  label(t.n,500,430,18,t.c,'right');
+  // 플라스크
+  ctx.beginPath();ctx.moveTo(296,170);ctx.lineTo(296,250);ctx.lineTo(220,420);ctx.lineTo(420,420);ctx.lineTo(344,250);ctx.lineTo(344,170);ctx.closePath();
+  ctx.fillStyle=css('--paper');ctx.fill();ctx.stroke();
+  // 풍선
+  ctx.fillStyle=css('--warm');ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(320,170-t.r*.9,t.r*.8,t.r,0,0,7);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillRect(298,160,44,12);
+  const box={x:250,y:290,w:140,h:120};step(box,reduce?0:t.s);dots(box,6);
+  label('풍선 크기를 살펴보세요',W/2,40,18,'--muted');
+}
+function panelTemp(){
+  const t=TEMP[state.temp];
+  panel.innerHTML=`<h2>플라스크를 데워 보아요</h2>
+  <p class="q">고무풍선을 씌운 삼각 플라스크를 여러 온도의 물에 넣어 보세요.</p>
+  <div class="choices">${TEMP.map((o,i)=>`<button class="choice" type="button" aria-pressed="${i==state.temp}" data-v="${i}">${o.n}</button>`).join('')}</div>
+  <dl class="readout"><dt>물</dt><dd>${t.n}</dd><dt>풍선</dt><dd>${['쭈그러들어요','그대로예요','부풀어요'][state.temp]}</dd><dt>알갱이 움직임</dt><dd>${['느려요','보통이에요','빨라요'][state.temp]}</dd></dl>
+  <div class="note">온도가 높아지면 기체의 부피가 커지고, 낮아지면 부피가 작아져요. 여름에 자전거 바퀴가 더 팽팽해지는 까닭이에요.</div>`;
+  panel.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{state.temp=+b.dataset.v;panelTemp()});
+}
+
+/* ③ 기체 탐정 */
+const GAS={A:'산소',B:'이산화 탄소'};
+const TESTS={
+  fire:{n:'향불 넣기',A:'향불이 더 밝게 타올라요!',B:'향불이 금방 꺼져요.'},
+  lime:{n:'석회수 넣고 흔들기',A:'석회수가 그대로 맑아요.',B:'석회수가 뿌옇게 흐려졌어요!'},
+  look:{n:'색과 냄새 살피기',A:'색깔도 냄새도 없어요.',B:'색깔도 냄새도 없어요.'}
+};
+function drawDetect(){
+  ['A','B'].forEach((k,i)=>{
+    const x=170+i*300,sel=state.bottle===k;
+    ctx.strokeStyle=css(sel?'--accent':'--ink');ctx.lineWidth=sel?5:3;
+    ctx.beginPath();ctx.moveTo(x-25,120);ctx.lineTo(x-25,160);ctx.lineTo(x-70,200);ctx.lineTo(x-70,400);ctx.lineTo(x+70,400);ctx.lineTo(x+70,200);ctx.lineTo(x+25,160);ctx.lineTo(x+25,120);ctx.stroke();
+    label(`병 ${k}`,x,440,26,sel?'--accent':'--ink');
+    const tr=state.tests[k]||{};
+    if(tr.lime&&k==='B'){ctx.fillStyle=css('--muted');ctx.globalAlpha=.35;ctx.fillRect(x-68,330,136,68);ctx.globalAlpha=1}
+    else if(tr.lime){ctx.fillStyle=css('--cool');ctx.globalAlpha=.15;ctx.fillRect(x-68,330,136,68);ctx.globalAlpha=1}
+    if(tr.fire){ctx.strokeStyle=css('--muted');ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,60);ctx.lineTo(x,260);ctx.stroke();
+      if(k==='A'){ctx.fillStyle=css('--warm');ctx.beginPath();ctx.ellipse(x,262,14,26,0,0,7);ctx.fill()}
+      else label('···',x,270,22,'--muted')}
+    const box={x:x-66,y:205,w:132,h:120};
+  });
+  label('어느 병이 산소일까요?',W/2,50,22,'--ink');
+}
+function panelDetect(){
+  const k=state.bottle;
+  const tr=k?(state.tests[k]||{}):{};
+  panel.innerHTML=`<h2>기체 탐정</h2>
+  <p class="q">두 병에는 산소와 이산화 탄소가 하나씩 들어 있어요. 병을 고르고 실험해 보세요.</p>
+  <div class="choices">${['A','B'].map(b=>`<button class="choice" type="button" aria-pressed="${k===b}" data-b="${b}">병 ${b} 고르기</button>`).join('')}</div>
+  ${k?`<div class="choices">${Object.entries(TESTS).map(([id,t])=>`<button class="choice" type="button" data-t="${id}">${t.n}</button>`).join('')}</div>
+  <dl class="readout">${Object.entries(TESTS).map(([id,t])=>`<dt>${t.n}</dt><dd>${tr[id]?t[k]:'—'}</dd>`).join('')}</dl>`:''}
+  <p class="q">정답을 골라 보세요. 산소가 들어 있는 병은?</p>
+  <div class="choices">${['A','B'].map(b=>`<button class="choice" type="button" aria-pressed="${state.guess===b}" data-g="${b}">병 ${b}</button>`).join('')}</div>
+  <div class="note result" aria-live="polite">${state.guess?(state.guess==='A'?'맞았어요! 산소는 다른 물질이 타는 것을 도와요. 병 B는 이산화 탄소로, 불을 끄고 석회수를 뿌옇게 만들어요.':'다시 생각해 봐요. 향불을 넣었을 때 어떤 병에서 더 잘 탔나요?'):'힌트: 색과 냄새로는 구별할 수 없어요.'}</div>`;
+  panel.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{state.bottle=b.dataset.b;panelDetect()});
+  panel.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{(state.tests[k]=state.tests[k]||{})[b.dataset.t]=1;panelDetect()});
+  panel.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{state.guess=b.dataset.g;panelDetect()});
+}
+
+const DRAW=[drawPress,drawTemp,drawDetect],PANEL=[panelPress,panelTemp,panelDetect];
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  tab=+b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));PANEL[tab]();
+});
+function loop(){ctx.clearRect(0,0,W,H);DRAW[tab]();requestAnimationFrame(loop)}
+PANEL[0]();loop();
+
+document.getElementById('copy').onclick=async()=>{
+  const t=document.getElementById('prompt').textContent,m=document.getElementById('copied');
+  try{await navigator.clipboard.writeText(t);m.textContent='복사했어요.'}
+  catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('prompt'));const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='선택된 글을 복사해 주세요.'}
+};
+</script>
+
+</body></html>

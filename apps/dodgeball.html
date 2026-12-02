@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 피구 대전</title>
+<style>
+:root{--bg:#0f1420;--panel:#171e2e;--line:#263049;--text:#e8ecf4;--muted:#8a94a8;--blue:#3b82f6;--red:#ef4444;--gold:#facc15}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:20px;margin:0}
+.score{display:flex;align-items:center;gap:14px;font-weight:700;font-size:18px;background:var(--panel);padding:8px 16px;border-radius:12px;border:1px solid var(--line)}
+.score .b{color:var(--blue)}.score .r{color:var(--red)}
+.score .num{font-size:26px;font-variant-numeric:tabular-nums}
+.score .wins{font-size:13px;color:var(--muted);font-weight:500;text-align:center;line-height:1.3}
+.controls{display:flex;gap:6px;flex-wrap:wrap}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+button:hover{border-color:#3d4a6b}
+button.on{background:#2b3655;border-color:#5b6fa3}
+canvas{width:100%;height:auto;display:block;border-radius:12px;background:#22352a}
+.bottom{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:760px){.bottom{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.card h3{margin:0 0 8px;font-size:14px}
+.row{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px dashed #222b40}
+.row:last-child{border-bottom:none}
+.row.outp{opacity:.45}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px;background:#26304a;color:var(--muted)}
+.tag.in{background:#16351f;color:#6ee7a0}
+.tag.out{background:#3a2a17;color:#fbbf6a}
+#log div{padding:3px 0;border-bottom:1px dashed #222b40;color:#cfd6e4}
+#log div:first-child{color:#fff;font-weight:600}
+#log .t{color:var(--muted);font-size:11px;margin-right:6px}
+.help{color:var(--muted);font-size:12px;margin-top:10px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏐 AI 피구 대전</h1>
+    <div class="score">
+      <span class="b">청팀 <span class="num" id="sb">7</span></span>
+      <span class="wins">승리<br><span id="wins">0 : 0</span></span>
+      <span class="r"><span class="num" id="sr">7</span> 홍팀</span>
+    </div>
+    <div class="controls">
+      <button id="pause">⏸ 일시정지</button>
+      <button class="sp on" data-s="1">1x</button>
+      <button class="sp" data-s="2">2x</button>
+      <button class="sp" data-s="4">4x</button>
+      <button id="restart">↻ 새 경기</button>
+    </div>
+  </header>
+  <canvas id="c" width="960" height="600"></canvas>
+  <div class="bottom">
+    <div class="card"><h3 style="color:var(--blue)">청팀 선수</h3><div id="r0"></div></div>
+    <div class="card"><h3>경기 중계</h3><div id="log"></div></div>
+    <div class="card"><h3 style="color:var(--red)">홍팀 선수</h3><div id="r1"></div></div>
+  </div>
+  <div class="help">
+    규칙: 각 팀 8명(내야 7 · 외야 1). 공에 맞으면 상대 진영 바깥 외야로 나갑니다. 공을 잡으면(캐치) 아웃되지 않고 공격권을 가져옵니다.
+    외야 선수가 상대를 맞히면 내야로 부활합니다(외야에 최소 1명은 남음). 내야가 먼저 전멸하는 팀이 패배. 모든 선수는 AI가 조종합니다.
+  </div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=960,H=600,C={x1:60,y1:80,x2:900,y2:520},MID=480,PR=13,BR=7;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4;
+const TEAM=[{name:'청팀',color:'#3b82f6',light:'#93c5fd'},{name:'홍팀',color:'#ef4444',light:'#fca5a5'}];
+const NAMES=[['민준','서연','도윤','하은','지호','수아','예준','지우'],['시우','서윤','주원','하린','건우','지아','유준','채원']];
+// 외야 이동 경로 (팀0 외야는 오른쪽 진영 바깥, 팀1 외야는 왼쪽 진영 바깥)
+const PATHS=[[[505,50],[930,50],[930,550],[505,550]],[[455,50],[30,50],[30,550],[455,550]]];
+const PLEN=PATHS.map(P=>{let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return L});
+function pathPoint(team,t){
+  const P=PATHS[team];let d=clamp(t,0,1)*PLEN[team];
+  for(let i=1;i<P.length;i++){
+    const sl=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+    if(d<=sl||i===P.length-1){const k=sl?clamp(d/sl,0,1):0;return{x:P[i-1][0]+(P[i][0]-P[i-1][0])*k,y:P[i-1][1]+(P[i][1]-P[i-1][1])*k}}
+    d-=sl;
+  }
+}
+function pathProject(team,x,y){
+  const P=PATHS[team];let acc=0,best=1e9,bt=0;
+  for(let i=1;i<P.length;i++){
+    const ax=P[i-1][0],ay=P[i-1][1],bx=P[i][0],by=P[i][1];
+    const dx=bx-ax,dy=by-ay,sl=Math.hypot(dx,dy);
+    const k=clamp(((x-ax)*dx+(y-ay)*dy)/(sl*sl),0,1);
+    const d=Math.hypot(ax+dx*k-x,ay+dy*k-y);
+    if(d<best){best=d;bt=(acc+k*sl)/PLEN[team]}
+    acc+=sl;
+  }
+  return bt;
+}
+function segDist(ax,ay,bx,by,px,py){
+  const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+  const k=l2?clamp(((px-ax)*dx+(py-ay)*dy)/l2,0,1):0;
+  return Math.hypot(ax+dx*k-px,ay+dy*k-py);
+}
+
+let players=[],ball,texts=[],logs=[],wins=[0,0],speed=1,paused=false,over=false,overTimer=0,time=0,banner=0,uiTimer=0;
+
+function newMatch(){
+  players=[];texts=[];logs=[];over=false;time=0;banner=1.6;
+  let id=0;
+  for(let team=0;team<2;team++){
+    for(let i=0;i<8;i++){
+      const p={id:id++,team,num:i+1,name:NAMES[team][i],x:0,y:0,vx:0,vy:0,
+        role:i===7?'out':'in',intent:null,dx:0,dy:0,wa:rnd(0,7),hits:0,catches:0,
+        sk:{power:rnd(0.2,1),acc:rnd(0.3,1),dodge:rnd(0.2,1),catch:rnd(0.3,0.85),react:rnd(0.1,0.32)}};
+      if(p.role==='in'){
+        p.x=team===0?rnd(110,430):rnd(530,850);p.y=rnd(110,490);
+      }else{const pt=pathPoint(team,0.5);p.x=pt.x;p.y=pt.y}
+      players.push(p);
+    }
+  }
+  ball={x:MID,y:300,z:0,vx:(Math.random()<.5?-1:1)*rnd(120,200),vy:rnd(-80,80),state:'loose',holder:null,looseT:0,passes:0};
+  addLog(`<b>경기 시작!</b> 점프볼!`);
+  updateUI();
+}
+
+function addLog(html){
+  const m=Math.floor(time/60),s=Math.floor(time%60);
+  logs.unshift(`<span class="t">${m}:${String(s).padStart(2,'0')}</span>${html}`);
+  if(logs.length>9)logs.pop();
+}
+function pname(p){return `<span style="color:${TEAM[p.team].light}">${p.num}번 ${p.name}</span>`}
+function floatText(x,y,text,color){texts.push({x,y,text,color,life:1.2})}
+
+const alive=t=>players.filter(p=>p.team===t&&(p.role==='in'||p.role==='toIn'));
+const ins=t=>players.filter(p=>p.team===t&&p.role==='in');
+const outs=t=>players.filter(p=>p.team===t&&p.role==='out');
+
+function clampPlayer(p){
+  if(p.role==='in'){
+    p.y=clamp(p.y,C.y1+PR,C.y2-PR);
+    p.x=p.team===0?clamp(p.x,C.x1+PR,MID-PR):clamp(p.x,MID+PR,C.x2-PR);
+  }else if(p.role==='out'){
+    p.x=p.team===0?clamp(p.x,MID+4,W-10):clamp(p.x,10,MID-4);
+    p.y=clamp(p.y,10,H-10);
+    if(p.x>C.x1-PR&&p.x<C.x2+PR&&p.y>C.y1-PR&&p.y<C.y2+PR){
+      const dt=p.y-(C.y1-PR),db=(C.y2+PR)-p.y,ds=p.team===0?(C.x2+PR)-p.x:p.x-(C.x1-PR);
+      const m=Math.min(dt,db,ds);
+      if(m===dt)p.y=C.y1-PR;else if(m===db)p.y=C.y2+PR;else p.x=p.team===0?C.x2+PR:C.x1-PR;
+    }
+  }
+}
+function moveTo(p,tx,ty,sp,dt){
+  const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);
+  if(d<1)return true;
+  const s=Math.min(d,sp*dt);p.x+=dx/d*s;p.y+=dy/d*s;
+  return d<4;
+}
+function nearestEnemy(p){
+  let best=null,bd=1e9;
+  for(const e of ins(1-p.team)){const d=dist(p,e);if(d<bd){bd=d;best=e}}
+  return best;
+}
+function chooseTarget(h){
+  let best=null,bs=1e9;
+  for(const e of ins(1-h.team)){const s=dist(h,e)+rnd(0,140);if(s<bs){bs=s;best=e}}
+  return best;
+}
+
+function give(p,fromPass){
+  ball.state='held';ball.holder=p;ball.z=0;ball.vx=ball.vy=0;
+  if(!fromPass)ball.passes=0;
+  p.holdT=rnd(0.45,1.3);p.aim=null;p.aimX=p.team===0?MID-rnd(30,130):MID+rnd(30,130);
+  for(const q of players)q.intent=null;
+}
+function toLoose(f){
+  ball.state='loose';ball.vx*=f;ball.vy*=f;ball.looseT=0;ball.holder=null;
+  for(const q of players)q.intent=null;
+}
+
+function throwAt(h,tgt){
+  const sp=470+h.sk.power*320;
+  const d=dist(h,tgt),tt=d/sp;
+  const px=tgt.x+tgt.vx*tt*0.6,py=tgt.y+tgt.vy*tt*0.6;
+  const ang=Math.atan2(py-h.y,px-h.x)+gauss()*(0.015+(1-h.sk.acc)*0.08);
+  Object.assign(ball,{state:'fly',kind:'throw',team:h.team,thrower:h,target:tgt,holder:null,
+    vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,traveled:0,flightDist:d,age:0});
+  for(const q of players)q.intent=null;
+}
+function passTo(h,r){
+  const sp=430,d=dist(h,r);
+  Object.assign(ball,{state:'fly',kind:'pass',team:h.team,thrower:h,receiver:r,holder:null,
+    vx:(r.x-h.x)/d*sp,vy:(r.y-h.y)/d*sp,traveled:0,flightDist:d,age:0,tx:r.x,ty:r.y});
+  ball.passes++;
+}
+
+function updateHolder(dt){
+  const h=ball.holder;
+  h.holdT-=dt;
+  let tgt=h.aim;
+  if(!tgt||tgt.role!=='in')tgt=h.aim=chooseTarget(h);
+  if(!tgt)return;
+  const ox=h.x,oy=h.y;
+  if(h.role==='in'){
+    moveTo(h,h.aimX,h.y+(tgt.y-h.y)*0.5,125,dt);
+  }else{
+    const pt=pathPoint(h.team,pathProject(h.team,tgt.x,tgt.y));
+    moveTo(h,pt.x,pt.y,135,dt);
+  }
+  clampPlayer(h);h.vx=(h.x-ox)/dt;h.vy=(h.y-oy)/dt;
+  const a=Math.atan2(tgt.y-h.y,tgt.x-h.x);
+  ball.x=h.x+Math.cos(a)*12;ball.y=h.y+Math.sin(a)*12;
+  if(h.holdT<=0){
+    const dH=dist(h,tgt);
+    if(ball.passes<2){
+      let best=null,bd=1e9;
+      for(const o of outs(h.team)){if(o===h)continue;const e=nearestEnemy(o);if(!e)continue;const d=dist(o,e);if(d<bd){bd=d;best=o}}
+      const thr=h.role==='in'?{min:270,gain:100,p:0.75}:{min:320,gain:150,p:0.6};
+      if(best&&dH>thr.min&&bd<dH-thr.gain&&Math.random()<thr.p){
+        passTo(h,best);
+        if(Math.random()<0.5)addLog(`${pname(h)} → ${pname(best)} 패스`);
+        return;
+      }
+    }
+    throwAt(h,tgt);
+  }
+}
+
+function resolveHit(p){
+  const sp=Math.hypot(ball.vx,ball.vy);
+  let ch=p.sk.catch*clamp(1.4-sp/850,0.4,1);
+  if(p.intent!=='catch')ch*=0.2;
+  const th=ball.thrower;
+  if(Math.random()<ch){
+    p.catches++;
+    floatText(p.x,p.y-20,'캐치!','#facc15');
+    addLog(`🧤 ${pname(p)}이(가) ${pname(th)}의 공을 <b>캐치!</b>`);
+    give(p);
+  }else{
+    th.hits++;
+    floatText(p.x,p.y-20,'아웃!','#ffffff');
+    addLog(`💥 ${pname(th)} → ${pname(p)} <b>아웃!</b>`);
+    p.role='toOut';p.intent=null;
+    const g=pathPoint(p.team,rnd(0.1,0.9));p.goal=g;
+    ball.vx=-ball.vx*0.3+rnd(-90,90);ball.vy=-ball.vy*0.3+rnd(-90,90);
+    toLoose(1);
+    if(th.role==='out'&&outs(th.team).length>1){
+      th.role='toIn';
+      th.goal={x:th.team===0?rnd(120,420):rnd(540,840),y:rnd(120,480)};
+      floatText(th.x,th.y-20,'부활!','#6ee7a0');
+      addLog(`✨ ${pname(th)} 내야로 <b>부활!</b>`);
+    }
+  }
+}
+
+function updateFly(dt){
+  ball.age+=dt;
+  const sp=Math.hypot(ball.vx,ball.vy);
+  const ox=ball.x,oy=ball.y;
+  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.traveled+=sp*dt;
+  if(ball.kind==='throw'){
+    ball.z=6+10*Math.sin(clamp(ball.traveled/(ball.flightDist+160),0,1)*Math.PI);
+    for(const p of ins(1-ball.team)){
+      if(segDist(ox,oy,ball.x,ball.y,p.x,p.y)<PR+BR){resolveHit(p);return}
+    }
+    if(ball.traveled>ball.flightDist+170){toLoose(0.45);return}
+  }else{
+    const k=clamp(ball.traveled/ball.flightDist,0,1);
+    ball.z=8+55*Math.sin(k*Math.PI);
+    const r=ball.receiver;
+    if(k>=1){
+      if(r.role==='out'||r.role==='in'){if(dist(r,ball)<36){give(r,true);return}}
+      toLoose(0.35);return;
+    }
+  }
+  if(ball.x<8||ball.x>W-8||ball.y<8||ball.y>H-8){
+    if(ball.x<8||ball.x>W-8)ball.vx*=-1;
+    if(ball.y<8||ball.y>H-8)ball.vy*=-1;
+    ball.x=clamp(ball.x,8,W-8);ball.y=clamp(ball.y,8,H-8);
+    toLoose(0.4);
+  }
+}
+
+function owners(x,y){
+  if(x>=C.x1&&x<=C.x2&&y>=C.y1&&y<=C.y2)return ins(x<MID?0:1);
+  return outs(x<MID?1:0);
+}
+function updateLoose(dt){
+  ball.looseT+=dt;
+  const f=Math.pow(0.3,dt);ball.vx*=f;ball.vy*=f;
+  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  if(ball.x<8||ball.x>W-8){ball.vx*=-0.6;ball.x=clamp(ball.x,8,W-8)}
+  if(ball.y<8||ball.y>H-8){ball.vy*=-0.6;ball.y=clamp(ball.y,8,H-8)}
+  ball.z=Math.max(0,ball.z-40*dt);
+  let ch=null,bd=1e9;
+  for(const p of owners(ball.x,ball.y)){const d=dist(p,ball);if(d<bd){bd=d;ch=p}}
+  ball.chaser=ch;
+  const sp=Math.hypot(ball.vx,ball.vy);
+  if(ch&&bd<PR+BR+5&&sp<320){give(ch);return}
+  if(ball.looseT>7){
+    let n=null,nd=1e9;for(const p of players){if(p.role!=='in'&&p.role!=='out')continue;const d=dist(p,ball);if(d<nd){nd=d;n=p}}
+    if(n)give(n);
+  }
+}
+
+function threatCheck(p){
+  if(ball.age<p.sk.react||p.intent==='done')return;
+  const sp=Math.hypot(ball.vx,ball.vy),ux=ball.vx/sp,uy=ball.vy/sp;
+  const rx=p.x-ball.x,ry=p.y-ball.y,along=rx*ux+ry*uy;
+  if(along<-PR){
+    if(p.intent==='dodge'&&p.threatClose){floatText(p.x,p.y-20,'회피!','#7dd3fc');p.dodges=(p.dodges||0)+1}
+    p.intent='done';return;
+  }
+  const cross=rx*uy-ry*ux,t=along/sp;
+  if(p.intent==null&&Math.abs(cross)<PR+BR+24&&t<0.9){
+    p.threatClose=Math.abs(cross)<PR+BR+2;
+    if((p===ball.target&&Math.random()<p.sk.catch*0.75)||(Math.abs(cross)<5&&Math.random()<0.2)){p.intent='catch'}
+    else{
+      p.intent='dodge';
+      let s=Math.sign(cross)||(Math.random()<.5?1:-1);
+      p.dx=uy*s;p.dy=-ux*s;
+      const nx=p.x+p.dx*45,ny=p.y+p.dy*45;
+      const inHalf=ny>C.y1+PR&&ny<C.y2-PR&&(p.team===0?(nx>C.x1+PR&&nx<MID-PR):(nx>MID+PR&&nx<C.x2-PR));
+      if(!inHalf&&Math.abs(cross)<12){p.dx*=-1;p.dy*=-1}
+    }
+  }
+}
+
+function idleIn(p,dt){
+  let fx=0,fy=0;
+  const danger=(ball.state==='held'&&ball.holder.team!==p.team)||(ball.state==='fly'&&ball.team!==p.team);
+  if(danger){
+    const dx=p.x-ball.x,dy=p.y-ball.y,d=Math.hypot(dx,dy)||1;
+    if(d<380){fx+=dx/d*(380-d)/380*2.2;fy+=dy/d*(380-d)/380*2.2}
+  }
+  for(const q of players){
+    if(q===p||q.team!==p.team||q.role!=='in')continue;
+    const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||1;
+    if(d<70){fx+=dx/d*(70-d)/70*1.5;fy+=dy/d*(70-d)/70*1.5}
+  }
+  const hx=p.team===0?270:690;
+  fx+=(hx-p.x)/400*0.6;fy+=(300-p.y)/300*0.6;
+  // 벽 근처 밀어내기 (구석에 몰리지 않게)
+  const left=p.team===0?C.x1:MID,right=p.team===0?MID:C.x2;
+  if(p.x-left<35)fx+=0.8;if(right-p.x<35)fx-=0.8;
+  if(p.y-C.y1<35)fy+=0.8;if(C.y2-p.y<35)fy-=0.8;
+  p.wa+=rnd(-1,1)*dt*4;fx+=Math.cos(p.wa)*0.35;fy+=Math.sin(p.wa)*0.35;
+  const m=Math.hypot(fx,fy);
+  if(m>0.05){const s=(danger?135:85)*Math.min(1,m);p.x+=fx/m*s*dt;p.y+=fy/m*s*dt}
+}
+function idleOut(p,dt){
+  const os=outs(p.team);const i=os.indexOf(p),n=os.length;
+  const t=(i+0.5)/n+Math.sin(time*0.6+p.id)*0.04;
+  const pt=pathPoint(p.team,t);
+  moveTo(p,pt.x,pt.y,100,dt);
+}
+
+function playerAI(p,dt){
+  const ox=p.x,oy=p.y;
+  if(p.role==='toOut'){if(moveTo(p,p.goal.x,p.goal.y,190,dt))p.role='out';}
+  else if(p.role==='toIn'){if(moveTo(p,p.goal.x,p.goal.y,190,dt))p.role='in';}
+  else if(ball.state==='loose'&&ball.chaser===p){moveTo(p,ball.x,ball.y,175,dt)}
+  else if(ball.state==='fly'&&ball.kind==='pass'&&ball.receiver===p){moveTo(p,ball.tx,ball.ty,140,dt)}
+  else{
+    let handled=false;
+    if(ball.state==='fly'&&ball.kind==='throw'&&p.role==='in'&&p.team!==ball.team){
+      threatCheck(p);
+      if(p.intent==='dodge'){const s=170+p.sk.dodge*130;p.x+=p.dx*s*dt;p.y+=p.dy*s*dt;handled=true}
+      else if(p.intent==='catch'){handled=true}
+    }
+    if(!handled){if(p.role==='in')idleIn(p,dt);else idleOut(p,dt)}
+  }
+  clampPlayer(p);
+  p.vx=(p.x-ox)/dt;p.vy=(p.y-oy)/dt;
+}
+
+function update(dt){
+  if(banner>0){banner-=dt;return}
+  if(over)return;
+  time+=dt;
+  if(ball.state==='held')updateHolder(dt);
+  else if(ball.state==='fly')updateFly(dt);
+  else updateLoose(dt);
+  for(const p of players)if(p!==ball.holder||ball.state!=='held')playerAI(p,dt);
+  for(let t=0;t<2;t++){
+    if(alive(t).length===0){
+      over=true;overTimer=4.5;wins[1-t]++;
+      addLog(`🏆 <b>${TEAM[1-t].name} 승리!</b>`);
+      updateUI();break;
+    }
+  }
+}
+
+// ---------- 그리기 ----------
+function drawCourt(){
+  ctx.fillStyle='#22352a';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#2a4233';ctx.fillRect(MID,0,W-MID,H);
+  ctx.fillStyle='rgba(239,68,68,.06)';ctx.fillRect(0,0,MID,H);
+  ctx.fillStyle='rgba(59,130,246,.06)';ctx.fillRect(MID,0,W-MID,H);
+  const g=ctx.createLinearGradient(0,C.y1,0,C.y2);g.addColorStop(0,'#d4a06a');g.addColorStop(1,'#c18a52');
+  ctx.fillStyle=g;ctx.fillRect(C.x1,C.y1,C.x2-C.x1,C.y2-C.y1);
+  ctx.fillStyle='rgba(59,130,246,.16)';ctx.fillRect(C.x1,C.y1,MID-C.x1,C.y2-C.y1);
+  ctx.fillStyle='rgba(239,68,68,.16)';ctx.fillRect(MID,C.y1,C.x2-MID,C.y2-C.y1);
+  ctx.strokeStyle='rgba(0,0,0,.06)';ctx.lineWidth=1;
+  for(let y=C.y1+22;y<C.y2;y+=22){ctx.beginPath();ctx.moveTo(C.x1,y);ctx.lineTo(C.x2,y);ctx.stroke()}
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeRect(C.x1,C.y1,C.x2-C.x1,C.y2-C.y1);
+  ctx.beginPath();ctx.moveTo(MID,C.y1);ctx.lineTo(MID,C.y2);ctx.stroke();
+  ctx.beginPath();ctx.arc(MID,300,50,0,Math.PI*2);ctx.lineWidth=2;ctx.stroke();
+  ctx.font='bold 34px system-ui,"Malgun Gothic"';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='rgba(30,58,138,.22)';ctx.fillText('청팀 내야',270,300);
+  ctx.fillStyle='rgba(127,29,29,.22)';ctx.fillText('홍팀 내야',690,300);
+  ctx.font='12px system-ui,"Malgun Gothic"';
+  ctx.fillStyle='rgba(252,165,165,.5)';ctx.fillText('홍팀 외야',245,20);ctx.fillText('홍팀 외야',245,582);
+  ctx.fillStyle='rgba(147,197,253,.5)';ctx.fillText('청팀 외야',715,20);ctx.fillText('청팀 외야',715,582);
+}
+function drawPlayer(p){
+  const ghost=p.role==='toOut'||p.role==='toIn';
+  ctx.globalAlpha=ghost?0.4:1;
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(p.x,p.y+PR-2,PR,5,0,0,Math.PI*2);ctx.fill();
+  if(ball.state==='held'&&ball.holder===p){
+    ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,PR+5,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.fillStyle=TEAM[p.team].color;ctx.beginPath();ctx.arc(p.x,p.y,PR,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=p.role==='out'?'#fbbf6a':'#fff';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(p.num,p.x,p.y+1);
+  ctx.font='11px system-ui,"Malgun Gothic"';ctx.fillStyle='rgba(255,255,255,.85)';
+  ctx.fillText(p.name,p.x,p.y+PR+10);
+  if(p.intent==='dodge'){ctx.fillStyle='#7dd3fc';ctx.font='bold 13px system-ui';ctx.fillText('!',p.x,p.y-PR-8)}
+  if(p.intent==='catch'){ctx.fillStyle='#facc15';ctx.font='12px system-ui';ctx.fillText('✋',p.x,p.y-PR-9)}
+  ctx.globalAlpha=1;
+}
+function drawBall(){
+  const z=ball.z||0;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(ball.x,ball.y+4,BR*(1-z/140),BR*0.5,0,0,Math.PI*2);ctx.fill();
+  if(ball.state==='fly'&&ball.kind==='throw'){
+    const sp=Math.hypot(ball.vx,ball.vy);
+    ctx.strokeStyle='rgba(255,240,180,.45)';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(ball.x-ball.vx/sp*36,ball.y-z-ball.vy/sp*36);ctx.lineTo(ball.x,ball.y-z);ctx.stroke();
+  }
+  const g=ctx.createRadialGradient(ball.x-2,ball.y-z-3,1,ball.x,ball.y-z,BR+1);
+  g.addColorStop(0,'#fff7d6');g.addColorStop(1,'#f59e0b');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(ball.x,ball.y-z,BR,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#92400e';ctx.lineWidth=1;ctx.stroke();
+}
+function draw(){
+  drawCourt();
+  const sorted=[...players].sort((a,b)=>a.y-b.y);
+  for(const p of sorted)drawPlayer(p);
+  drawBall();
+  for(const t of texts){
+    ctx.globalAlpha=clamp(t.life,0,1);ctx.fillStyle=t.color;ctx.font='bold 18px system-ui,"Malgun Gothic"';
+    ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=4;
+    ctx.strokeText(t.text,t.x,t.y);ctx.fillText(t.text,t.x,t.y);ctx.globalAlpha=1;
+  }
+  if(banner>0||over){
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 54px system-ui,"Malgun Gothic"';
+    if(over){
+      const w=alive(0).length?0:1;
+      ctx.fillStyle=TEAM[w].color;ctx.fillText(`${TEAM[w].name} 승리!`,W/2,H/2-20);
+      ctx.font='18px system-ui,"Malgun Gothic"';ctx.fillStyle='#fff';
+      const mvp=[...players].sort((a,b)=>(b.hits*2+b.catches)-(a.hits*2+a.catches))[0];
+      ctx.fillText(`MVP: ${TEAM[mvp.team].name} ${mvp.num}번 ${mvp.name} (적중 ${mvp.hits} · 캐치 ${mvp.catches})`,W/2,H/2+30);
+      ctx.fillStyle='#aab';ctx.fillText(`${Math.ceil(overTimer)}초 후 다음 경기`,W/2,H/2+62);
+    }else{ctx.fillStyle='#fff';ctx.fillText('경기 시작!',W/2,H/2)}
+  }
+}
+
+function updateUI(){
+  document.getElementById('sb').textContent=alive(0).length;
+  document.getElementById('sr').textContent=alive(1).length;
+  document.getElementById('wins').textContent=`${wins[0]} : ${wins[1]}`;
+  for(let t=0;t<2;t++){
+    document.getElementById('r'+t).innerHTML=players.filter(p=>p.team===t).map(p=>{
+      const isIn=p.role==='in'||p.role==='toIn';
+      return `<div class="row ${isIn?'':'outp'}"><span>${p.num}. ${p.name} <span class="tag ${isIn?'in':'out'}">${isIn?'내야':'외야'}</span></span><span>💥${p.hits} 🧤${p.catches}</span></div>`;
+    }).join('');
+  }
+  document.getElementById('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('');
+}
+
+let last=performance.now();
+function frame(now){
+  const real=Math.min(0.05,(now-last)/1000);last=now;
+  if(!paused){
+    const dt=real*speed,n=Math.ceil(dt/0.008);
+    for(let i=0;i<n;i++)update(dt/n);
+    for(const t of texts){t.life-=real;t.y-=30*real}
+    texts=texts.filter(t=>t.life>0);
+    if(over){overTimer-=real;if(overTimer<=0)newMatch()}
+  }
+  uiTimer-=real;if(uiTimer<=0){uiTimer=0.25;updateUI()}
+  draw();
+  requestAnimationFrame(frame);
+}
+
+document.getElementById('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ 재개':'⏸ 일시정지'};
+document.getElementById('restart').onclick=()=>newMatch();
+document.querySelectorAll('.sp').forEach(b=>b.onclick=()=>{
+  speed=+b.dataset.s;document.querySelectorAll('.sp').forEach(x=>x.classList.toggle('on',x===b));
+});
+newMatch();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
