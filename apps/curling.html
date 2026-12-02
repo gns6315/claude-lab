@@ -374,7 +374,8 @@ function view(){
   const app=document.getElementById('app');
   const c=cur();
   if(S.view==='inter') app.innerHTML=renderInter();
-  else if(!c) app.innerHTML=`<div class="card empty"><h2>반을 추가해서 시작하세요</h2><p class="muted">반마다 예선 → (패자부활전) → 16강 → 8강 → 결승을 치러 1~4시드 대표를 뽑고,<br>반 대항전에서 같은 시드끼리 겨룹니다. 4명이 한 판에 겨루는 경기라면 무엇이든 쓸 수 있어요.<br>맨 위 <b>'+ 경기 이름 적기'</b>를 눌러 대회 이름(예: 자석 컬링)을 적어 보세요.</p><div class="row" style="justify-content:center"><button class="primary" data-act="addClass">+ 반 추가</button><button data-act="xls">📂 엑셀 명단 불러오기</button><button data-act="demo">🧪 예시로 먼저 돌려보기</button></div></div>`;
+  else if(!c) app.innerHTML=`<div class="card empty"><h2>반을 추가해서 시작하세요</h2><p class="muted">반마다 예선 → (패자부활전) → 16강 → 8강 → 결승을 치러 1~4시드 대표를 뽑고,<br>반 대항전에서 같은 시드끼리 겨룹니다. 여러 명이 한 판에 함께 겨루는 경기라면 무엇이든 쓸 수 있어요.<br>
+    모둠·조 인원은 반 학생 수에 맞춰 자동으로 정해져요. 예선 모둠은 보통 4~5명이고, 본선은 학생 수에 따라 한 조에 2~4명이에요.<br>맨 위 <b>'+ 경기 이름 적기'</b>를 눌러 대회 이름(예: 자석 컬링)을 적어 보세요.</p><div class="row" style="justify-content:center"><button class="primary" data-act="addClass">+ 반 추가</button><button data-act="xls">📂 엑셀 명단 불러오기</button><button data-act="demo">🧪 예시로 먼저 돌려보기</button></div></div>`;
   else app.innerHTML=renderClass(c);
   document.querySelectorAll('.group').forEach(updateCard);
   updateFooter();
@@ -403,7 +404,7 @@ function renderSetup(c){
     <h2>${esc(c.name)} 참가자</h2>
     <div class="grid3">
       <label>반 이름 <input id="clsName" value="${esc(c.name)}"></label>
-      <label>예선 모둠 수 <span class="row" style="flex-wrap:nowrap"><input id="gc" type="number" min="1" max="16" style="width:6em" value="${plan(c).G}" ${dis}>${c.gcAuto===false&&!locked?'<button class="small" data-act="gcAuto">자동</button>':'<span class="muted" style="font-weight:400">자동 (모둠당 약 4명)</span>'}</span></label>
+      <label>예선 모둠 수 <span class="row" style="flex-wrap:nowrap"><input id="gc" type="number" min="1" max="16" style="width:6em" value="${plan(c).G}" ${dis}>${c.gcAuto===false&&!locked?'<button class="small" data-act="gcAuto">자동</button>':'<span class="muted" style="font-weight:400">자동 (학생 수에 맞춰 모둠당 보통 4~5명)</span>'}</span></label>
     </div>
     ${locked?'':`<div class="row" style="margin-bottom:.6em"><button class="primary" data-act="xls">📂 엑셀 명단 불러오기</button><span class="muted">'이름'(또는 '성명') 열이 있는 .xlsx / .csv · '반' 열이 있으면 여러 반을 한 번에, '모둠' 열이 있으면 그 모둠대로 편성해요</span></div>`}
     <label><b>학생 이름</b> <span class="muted">(직접 입력할 때: 한 줄에 한 명, 또는 쉼표로 구분)</span>
@@ -444,6 +445,8 @@ function plan(c){
       const four=g-(n-4*g), ok=four>16-d ? 1 : 0, key=ok*100+d;
       if(best===null || key>bestKey){ best=g; bestKey=key; }
     }
+    // 33명쯤부터는 4~5명 모둠으로 16명 이하가 안 됨 → 3명 모둠(1위 진출)을 섞어 같은 인원 모둠은 같은 수가 진출하게
+    if(best===null) for(let g=Math.floor(n/4)+1; g<=Math.floor(n/3); g++){ if(n-2*g<=16){ best=g; break; } }
     G = best ?? Math.max(1,Math.min(16,Math.floor(n/4)||1));
   }
   const sizes=manual ? c.draft.map(a=>a.length) : chunk(Array(n).fill(0),G).map(a=>a.length);
@@ -461,6 +464,8 @@ function plan(c){
 // 지금 편성과 상관없이 학생 수로 계산한 모둠 수
 const autoG = c => plan({...c, draft:null}).G;
 function autoDraft(c){ c.draft = plan({...c,draft:null}).mode==='prelim' ? deal(shuffle(c.roster), autoG(c)) : null; dmSel=null; }
+// [3,4,4] → '3~4명', [4,4] → '4명'
+function sizeText(sizes){ const a=Math.min(...sizes), b=Math.max(...sizes); return a===b?`${a}명`:`${a}~${b}명`; }
 // '4명 모둠 → 상위 2명, 5명 모둠 → 상위 3명' 같은 설명
 function advText(sizes, advs){
   const m={}; sizes.forEach((s,i)=>{ m[s]=advs[i]; });
@@ -470,13 +475,15 @@ function renderSetupDyn(c){
   const P=plan(c), {n,G}=P, locked=c.rounds.length>0;
   let msg=`총 <b>${n}명</b>`;
   if(P.mode==='few') msg+=`<br><span class="warn">16강을 하려면 최소 8명이 필요해요.</span>`;
-  else if(P.mode==='direct') msg+=` → 예선 없이 <b>모두 16강</b>에 바로 올라가요.${n<16?` (빈 자리 ${16-n}개는 3명 조로 진행: 3명 조도 상위 2명 진출)`:''}`;
+  else if(n>46 && c.gcAuto!==false && !c.draft) msg+=`<br><span class="warn">46명이 넘으면 자동 편성이 고르지 않아요. 반을 둘로 나눠 진행하거나 모둠을 직접 편성해 주세요.</span>`;
+  else if(P.mode==='direct') msg+=` → 예선 없이 <b>모두 16강</b>에 바로 올라가요.${n<16?` 16강 자리가 ${16-n}개 비어서 조 인원이 ${sizeText(snake(Array(n).fill(0),4).map(a=>a.length))}이 돼요.${n<12?' 2명 조는 경기 없이 둘 다 8강에 올라가요(부전승).':''}`:''}`;
   else {
     const kinds={}; P.sizes.forEach((s,i)=>{ const k=`${s}명 모둠|${P.advs[i]}`; kinds[k]=(kinds[k]||0)+1; });
     msg+=` · <b>${G}개 모둠</b> (${Object.entries(kinds).map(([k,v])=>{const [a,b]=k.split('|');return `${a} ${v}개 → 상위 ${b}명`;}).join(', ')}) → 바로 진출 <b>${P.direct}명</b>`;
     msg+= P.need>0 ? `<br>16강 남은 <b>${P.need}자리</b>는 <b>패자부활전</b>으로 자동으로 채워요: ${P.repDesc} 상위 ${P.need}명 진출` : ` → 16강 16명이 딱 맞아요 (패자부활전 없음).`;
   }
-  msg+=`<br><span class="muted">본선: 16강(4명×4조, 조별 상위 2명) → 8강(2조, 조별 상위 2명) → 결승(4명) → 1~4시드</span>`;
+  const r16=P.mode==='direct' ? snake(Array(n).fill(0),4).map(a=>a.length) : [4,4,4,4];
+  msg+=`<br><span class="muted">본선: 16강(4개 조, 조마다 ${sizeText(r16)}, 상위 2명 진출) → 8강(2개 조, 조마다 4명, 상위 2명 진출) → 결승(4명) → 1~4시드</span>`;
   let html=`<div class="hint">${msg}</div>`;
   if(locked){
     html+=`<div class="hint">경기가 시작되어 참가자·모둠을 바꿀 수 없어요. <button class="small" data-act="resetRounds">처음부터 다시 하기</button></div>`;
@@ -510,7 +517,7 @@ function renderSetupDyn(c){
 const DESC={
   prelim:(c,rd)=>`모둠 안에서 경기한 뒤 학생별 점수(득점 또는 승점 합계)를 입력하세요. <b>${advText(rd.groups.map(g=>g.players.length),rd.groups.map(g=>g.adv))}</b>이 16강에 바로 진출합니다.`,
   rep:(c,rd)=>`예선 탈락자끼리 16강 남은 <b>${rd.need}자리</b>를 두고 겨룹니다. 조와 조별 진출 수(${rd.groups.map(g=>g.adv).join('·')}명)는 자동으로 정해졌어요.`,
-  main:()=>`4명이 한 조로 경기합니다. 조별 <b>상위 2명</b>이 다음 라운드에 진출합니다.`,
+  main:(c,rd)=>`한 조에 <b>${sizeText(rd.groups.map(g=>g.players.length))}</b>이 함께 경기합니다. 조별 <b>상위 2명</b>이 다음 라운드에 진출합니다.${rd.groups.some(g=>g.players.length<=2)?' (2명 조는 둘 다 진출)':''}`,
   final:()=>`결승 조 4명의 순위가 그대로 반 대표 <b>1~4시드</b>가 됩니다.`
 };
 function renderRound(c, ri){
@@ -522,7 +529,7 @@ function renderRound(c, ri){
     ${rd.confirmed?'':modeToggle(rd.groups[0]?.mode,'mode')}</div>`;
   if(rd.type==='rep' && !rd.confirmed){
     html+=`<div class="card"><h3>패자부활전 참가자 <span class="muted" style="font-weight:400">(자동 선발 · 예선 성적순)</span></h3>
-      <p class="muted" style="margin:.4em 0">4명 모둠 3등을 자동으로 골랐어요 (부족하면 다른 모둠 차순위 학생 추가). 이름을 누르면 빼거나 넣을 수 있어요.</p>
+      <p class="muted" style="margin:.4em 0">예선에서 아깝게 떨어진 학생을 자동으로 골랐어요. 4명 모둠 3등을 먼저 넣고, 그래도 겨룰 사람이 모자라면 다른 모둠의 바로 다음 순위 학생을 더해요. 조 수와 조 인원(${sizeText(rd.groups.map(g=>g.players.length))})도 참가자 수에 맞춰 자동으로 정해져요. 이름을 누르면 빼거나 넣을 수 있어요.</p>
       <div class="chips">${rd.pool.map(p=>`<button class="chip ${rd.excluded.includes(p)?'off':''}" data-act="repToggle" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`;
   }
   html+=`<div class="groups">${rd.groups.map((g,gi)=>renderCard(g,ri,gi,{disabled:rd.confirmed,swappable})).join('')}</div>`;
