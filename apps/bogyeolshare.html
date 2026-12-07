@@ -443,6 +443,7 @@
   #sPlaceRow .pk[data-sp="교무실 안 상담실"]:not(.on){border-left-color:#7c3aed}
   .sepgrid td.lun{background:#fff7e6}.sepgrid .bad{color:var(--bad);font-weight:700}
   /* 메신저 안내문 */
+  select.sub.wish,select.sub.wish+.selbtn{background:#fef3c7;border-color:#f59e0b;color:#92400e;font-weight:700} select.sub.wish+.selbtn>span:first-child::before{content:"★ "} /* 보결 희망 선생님 */
   .msgwrap{border-top:1px dashed var(--line2);margin-top:18px}
   .msgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
   .msg{border:1px solid #b9e3dc;background:#f3fbf9;border-radius:12px;padding:10px 12px}
@@ -1093,7 +1094,8 @@ function candidates(slot){
     if(!bz&&['보건','상담','사서'].includes(t.type)&&['담임결강','전담결강'].includes(slot.kind)&&!isCC(slot.subject))bz='비교과 — 교과 수업 불가(창체만 가능)';
     if(!bz&&lowP4(t,slot))bz='3~6학년 전담 — 1·2학년 4교시 불가';
     return {t,tier:r[0],ord:r[1],why:r[2]+(t.wish&&r[0]<99?' · 보결 희망':''),busy:bz,cnt:countOf(t.id)};})
-   .sort((a,b)=>(!!a.busy-!!b.busy)||a.tier-b.tier||(!!b.t.wish-!!a.t.wish)||a.cnt-b.cnt||a.ord-b.ord||sortTeachers(a.t,b.t));}
+   // 보결 희망 선생님은 규정 순위보다 먼저(그 반 담임이 들어가는 칸만 예외)
+   .sort((a,b)=>{const w=x=>x.tier===0?0:x.t.wish&&x.tier<99?1:2;return (!!a.busy-!!b.busy)||w(a)-w(b)||a.tier-b.tier||a.cnt-b.cnt||a.ord-b.ord||sortTeachers(a.t,b.t);});}
 
 /* ================= 배정 ================= */
 function pinOf(a,p,cls){const hit=L=>(L||[]).find(x=>x.p===p&&(!x.cls||x.cls===cls));const pn=hit(a.pins);
@@ -1377,10 +1379,10 @@ function renderPlan(){closeSelPop();saveDraft();
   const row=(s,sub)=>{let opts=`<option value="">— 미배정 —</option>`;
     if(s.kind==='점심'||s.kind==='아침'){const AM=s.kind==='아침',cf=AM?morningOf:lunchOf;
       const list=S.teachers.filter(t=>t.id!==s.absentId).sort((a,b)=>(a.type==='담임')-(b.type==='담임')||cf(a.id)-cf(b.id));
-      opts+=list.map(t=>{const bz=t.id!==s.subId&&busy(t,s.date,0,s);return `<option value="${t.id}"${t.id===s.subId?' selected':''}>${bz?'⚠ ':''}${esc(t.name)} · ${esc(desc(t))} · ${AM?'아침':'점심'} ${cf(t.id)}회${absentDay(t.id,s.date)?' · 결강':bz?' · '+esc(bz):''}</option>`;}).join('');
+      opts+=list.map(t=>{const bz=t.id!==s.subId&&busy(t,s.date,0,s);return `<option value="${t.id}"${t.id===s.subId?' selected':''}>${bz?'⚠ ':''}${t.wish?'★ ':''}${esc(t.name)} · ${esc(desc(t))} · ${AM?'아침':'점심'} ${cf(t.id)}회${absentDay(t.id,s.date)?' · 결강':bz?' · '+esc(bz):''}</option>`;}).join('');
     }else{
       const c=candidates(s);
-      opts+=c.map(x=>`<option value="${x.t.id}"${x.t.id===s.subId?' selected':''}>${x.busy?'⚠ ':''}${esc(x.t.name)} · ${esc(desc(x.t))} · ${x.cnt}회${(()=>{const n=dayCount(x.t.id,s.date)-(x.t.id===s.subId&&!s.swap?1:0);return n>0&&!s.fixed?` · 그날 ${n}시간`+(S.settings.dailyMax>0&&n>=S.settings.dailyMax?'(상한)':''):'';})()}${x.busy?' · '+esc(x.busy):''}</option>`).join('');
+      opts+=c.map(x=>`<option value="${x.t.id}"${x.t.id===s.subId?' selected':''}>${x.busy?'⚠ ':''}${x.t.wish?'★ ':''}${esc(x.t.name)} · ${esc(desc(x.t))} · ${x.cnt}회${(()=>{const n=dayCount(x.t.id,s.date)-(x.t.id===s.subId&&!s.swap?1:0);return n>0&&!s.fixed?` · 그날 ${n}시간`+(S.settings.dailyMax>0&&n>=S.settings.dailyMax?'(상한)':''):'';})()}${x.busy?' · '+esc(x.busy):''}</option>`).join('');
     }
     opts+=shortTs().map(n=>`<option value="__ext:${esc(n)}"${s.extName===n?' selected':''}>단기 강사 ${esc(n)}</option>`).join('');
     opts+=`<option value="__ext"${s.extName&&!shortTs().includes(s.extName)?' selected':''}>${s.extName&&!shortTs().includes(s.extName)?'강사: '+esc(s.extName):'다른 강사(직접 입력)…'}</option>`;
@@ -1392,7 +1394,7 @@ function renderPlan(){closeSelPop();saveDraft();
     const why=s.why&&!['임시담임'].includes(s.why)?`<div class="why">${esc(s.why)}</div>`:'';
     return `<tr class="${sub?'subrow':''}${none?' miss':''}"><td class="when">${when}</td><td class="cls">${s.cls?clsTag(s.cls):esc(s.raw||'')}</td><td>${esc(s.kind==='점심'?'점심지도':s.kind==='아침'?'아침지도':s.subject||'')}</td>
       <td><span class="tag ${s.rule}">${RULETXT[s.rule]||''}</span>${s.last?' <span class="tag L" title="규정 4-가: 마지막 보결 교사가 청소지도·하교지도·문단속, 학년부장에게 이상 유무 통보">청소·하교지도</span>':''}</td>
-      <td class="pick"><select class="sub${none?' none':''}" data-id="${s.id}">${opts}</select>${why}</td><td class="noprint">${swapCell}</td></tr>`;};
+      <td class="pick"><select class="sub${none?' none':''}${T(s.subId)?.wish?' wish':''}" title="${T(s.subId)?.wish?'★ 보결 희망 선생님':''}" data-id="${s.id}">${opts}</select>${why}</td><td class="noprint">${swapCell}</td></tr>`;};
   for(const g of groups){
     if(g.date!==prevDate){h+=`<div class="pday">${fmtDate(g.date)}</div>`;prevDate=g.date;}
     const hs=g.head,t=T(hs.absentId);
