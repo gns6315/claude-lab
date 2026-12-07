@@ -1565,7 +1565,7 @@ function buildNeis(){if(!plan||!plan.slots.length)return null;const g={};
   const ks=Object.keys(g).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));if(!ks.length)return null;
   const L=['나이스 결보강 등록 부탁해. (보결 앱에서 확정한 내용)','순서: 보결 → 결보강처리 → [결보강 등록] → 학년·반·결보강일 [조회] → 교사를 보강교사 칸으로 끌어다 놓기 → 결보강사유 → [저장]. 교사를 놓을 때 "이미 수업이 등록되어 있습니다" 창이 뜨면 [확인]',''];
   ks.forEach(k=>{const rows=g[k].sort((a,b)=>a.p-b.p),[ds,c]=k.split('|'),rs=[...new Set(rows.map(s=>(s.reason||'').trim()).filter(Boolean))].join(', ');
-    L.push(`■ ${fmtDate(ds)} ${c}반`);rows.forEach(s=>L.push(`  ${s.p}교시 ${s.subject||''} → ${s.extName?s.extName+' (강사: 나이스 목록에 없을 수 있음)':T(s.subId).name}`));L.push(`  결보강사유: ${rs||'(비어 있음)'}`);});
+    L.push(`■ ${fmtDate(ds)} ${c}반`);rows.forEach(s=>L.push(`  ${s.p}교시 ${s.subject||''} → ${s.extName?s.extName+' (단기강사: 교사검색 구분을 [전체]로 바꾸고 [조회]해야 나옴)':T(s.subId).name}`));L.push(`  결보강사유: ${rs||'(비어 있음)'}`);});
   const sw=plan.slots.filter(s=>s.swap).length;if(sw)L.push('','※ 교체수업 '+sw+'시간은 빼 두었습니다(나이스에는 따로 처리).');
   L.push('','[저장]까지 해 줘. 승인요청·상신은 내가 최종 점검하고 직접 할게.');
   return {title:`나이스 결보강 등록 (${ks.length}건) — Claude에게 붙여 넣기`,text:L.join('\n')};}
