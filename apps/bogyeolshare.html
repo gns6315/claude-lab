@@ -1064,6 +1064,17 @@ function busy(t,ds,p,self){const d=dayIdx(ds);
       &&!(plan&&plan.slots.some(s=>s.kind==='전담결강'&&s.absentId===t.id&&s.date===ds&&s.p===q&&s.subId!==t.id)))return '수업 중('+c.raw+')';}}
   return null;}
 
+// 확정 저장 전에 볼 것: 미배정, 같은 시간 두 곳, 그 시간 일정과 겹침, 하루 상한·하루 3시간 이상
+function planCheck(){if(!plan)return [];const out=[],L=s=>`${fmtDate(s.date)} ${s.kind==='점심'?'점심':s.kind==='아침'?'아침':s.p+'교시'} ${s.cls||s.raw||''}`;
+  const miss=plan.slots.filter(s=>!s.subId&&!s.extName);if(miss.length)out.push(`미배정 ${miss.length}칸: ${miss.map(L).join(', ')}`);
+  const g={};plan.slots.filter(s=>s.subId&&!s.swap).forEach(s=>{const k=s.subId+'|'+s.date+'|'+(s.kind==='점심'?'L':s.kind==='아침'?'M':s.p);(g[k]=g[k]||[]).push(s);});
+  const dup=new Set(Object.values(g).filter(v=>v.length>1).flat());
+  Object.values(g).filter(v=>v.length>1).forEach(v=>out.push(`${T(v[0].subId).name} 선생님이 같은 시간에 두 곳: ${v.map(L).join(', ')}`));
+  plan.slots.filter(s=>s.subId&&!s.swap&&!s.fixed&&s.kind!=='점심'&&s.kind!=='아침'&&!dup.has(s)).forEach(s=>{const b=busy(T(s.subId),s.date,s.p,s);if(b)out.push(`${L(s)} ${T(s.subId).name} 선생님: ${b}`);});
+  const mx=+S.settings.dailyMax||0,seen=new Set();
+  plan.slots.filter(s=>s.subId).forEach(s=>{const k=s.subId+'|'+s.date;if(seen.has(k))return;seen.add(k);const n=dayCount(s.subId,s.date);
+    if(mx?n>mx:n>=3)out.push(`${T(s.subId).name} 선생님 ${fmtDate(s.date)} 보결 ${n}시간${mx?' (하루 상한 '+mx+' 초과)':''}`);});
+  return out;}
 /* ================= 순위 규칙 ================= */
 const ORDER={'전담':0,'보건':1,'상담':2,'사서':3};
 function rank(slot,t){ // [순위, 보조순서, 설명]
@@ -1414,7 +1425,9 @@ function renderPlan(){closeSelPop();saveDraft();
   const by={};plan.slots.forEach(s=>{const n=s.extName?('강사 '+s.extName):T(s.subId)?.name;if(n)by[n]=(by[n]||0)+1;});
   if(swapN)h=`<div class="alert info">교체수업이 가능한 시간이 ${swapN}개 있습니다. 규정상 교체수업이 원칙이니 [교체수업] 칸에서 골라 보세요. 교체한 시간은 보결 횟수·수당에 들어가지 않습니다.</div>`+h;
   h+=sepGrid();
-  h+=`<p class="note" style="margin-top:10px">이번 배정 인원: ${Object.entries(by).map(([n,c])=>esc(n)+' '+c).join(', ')||'없음'}</p>`;
+  const wk=plan.slots.length?weekOf(plan.slots.map(s=>s.date).sort()[0]):[],wkN=id=>S.log.filter(l=>isPaid(l.kind)&&l.subId===id&&wk.includes(l.date)).length+plan.slots.filter(s=>s.kind!=='점심'&&s.kind!=='아침'&&!s.swap&&s.subId===id&&wk.includes(s.date)).length;
+  h+=`<p class="note" style="margin-top:10px">이번 배정 인원: ${Object.entries(by).map(([n,c])=>{const t=S.teachers.find(x=>x.name===n);return esc(n)+' '+c+(t?` <span class="muted">(이번 주 ${wkN(t.id)})</span>`:'');}).join(', ')||'없음'}</p>`;
+  const ck=planCheck();h+=ck.length?`<div class="alert warn"><b>⚠ 저장 전 점검 ${ck.length}건</b><ul style="margin:6px 0 0 18px">${ck.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`:'<div class="alert info">✅ 저장 전 점검: 미배정·겹침·하루 상한 문제 없음</div>';
   $('planTable').innerHTML=h;enhanceSelPops($('planTable'));
   {const lp=plan.slots.filter(s=>!s.subId&&!s.extName&&s.cls&&grade(s.cls)<=2&&s.p===4&&['담임결강','전담결강','분리'].includes(s.kind));if(lp.length)$('planNotes').insertAdjacentHTML('beforeend',`<div class="alert warn">1·2학년 4교시(${[...new Set(lp.map(s=>s.cls))].join(', ')})를 맡을 선생님이 없습니다. 이 시간은 3~6학년 점심시간이라 3~6학년 전담·담임은 들어갈 수 없습니다. 1·2학년 전담, 창체 시간이면 비교과 선생님, 또는 강사로 직접 정해 주세요.</div>`);}
   {const nb=plan.slots.filter(s=>isNB(s));if(nb.length)$('planNotes').insertAdjacentHTML('beforeend',`<div class="alert warn">⚠ 유의사항: 비교과 선생님은 교과 수업을 하면 안 됩니다. ${[...new Set(nb.map(s=>T(s.subId)?.name))].map(esc).join(', ')} 선생님이 교과 시간 ${nb.length}개에 들어가 있습니다. 자습·생활 지도만 맡도록 안내하거나, 담임·교과전담 선생님으로 바꿔 주세요.</div>`);}
@@ -1919,7 +1932,7 @@ function initAssign(){initDayNav();initSepPick();renderReason();renderExtRow();
   $('saveBtn').onclick=async()=>{
     if(!plan||!plan.slots.length)return alert('저장할 배정 결과가 없습니다.');
     const miss=plan.slots.filter(s=>!s.subId&&!s.extName).length;const n0=S.log.length,a0=S.absences.length,keepPlan=plan,keepPending=pending.slice();
-    if(miss&&!await askOK(`미배정 ${miss}개는 빼고 저장할까요?`))return;
+    const ck=planCheck();if(ck.length&&!await askOK(`저장 전 점검에서 ${ck.length}건이 나왔습니다.\n\n- ${ck.join('\n- ')}\n\n${miss?'미배정 칸은 빼고 ':''}이대로 저장할까요?`))return;
     for(const s of plan.slots){if(!s.subId&&!s.extName)continue;const t=T(s.subId);
       const w=s.swap,o=w&&T(w.otherId);
       S.log.push({id:uid(),kind:w?'교체':s.kind==='점심'?'점심':s.kind==='아침'?'아침':s.kind==='분리'?'분리':'보결',date:s.date,p:s.p,cls:s.cls||s.raw||'',subject:s.subject||'',
