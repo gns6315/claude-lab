@@ -443,6 +443,13 @@
   #sPlaceRow .pk[data-sp="교무실 안 상담실"]:not(.on){border-left-color:#7c3aed}
   .sepgrid td.lun{background:#fff7e6}.sepgrid .bad{color:var(--bad);font-weight:700}
   /* 메신저 안내문 */
+  .tplcard{border:1px solid var(--line2);border-radius:12px;margin:12px 0;overflow:hidden}
+  .tplhead{background:#f0fdfa;padding:8px 14px;border-bottom:1px solid var(--line2)}.tplhead b{font-size:16px;color:#0f766e}.tplhead .muted{font-size:13px;margin-left:6px}
+  .tplbody{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;padding:12px 14px}
+  .tplf{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:start;margin-bottom:8px}.tplf span{font-size:14px;font-weight:600;padding-top:7px;color:#334155}
+  .tplf textarea{font-size:15px;width:100%;resize:vertical;overflow:hidden;line-height:1.5}
+  .tplprev pre{white-space:pre-wrap;margin:0;background:#f8fafc;border:1px dashed var(--line2);border-radius:8px;padding:10px 12px;font:14px/1.55 inherit;font-family:inherit;min-height:100%}
+  @media(max-width:900px){.tplbody{grid-template-columns:1fr}}
   select.sub.wish,select.sub.wish+.selbtn{background:#fef3c7;border-color:#f59e0b;color:#92400e;font-weight:700} select.sub.wish+.selbtn>span:first-child::before{content:"★ "} /* 보결 희망 선생님 */
   .msgwrap{border-top:1px dashed var(--line2);margin-top:18px}
   .msgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
@@ -1468,14 +1475,27 @@ const TPL=[['hello','확정 안내문 첫 줄','안녕하세요. 보결 담당�
   ['gHome','담임 결강','{교시}교시 {보결}','인사형'],['gSubj','전담 결강','{교시}교시 {반} {보결}','인사형'],['gMorning','아침 지도','아침시간 {보결}','인사형'],['gLunch','점심 지도','점심시간 {보결}','인사형'],
   ['sepLine','분리조치 교시','{교시}교시: {보결}','분리줄'],['sepLunch','분리조치 점심','점심 지도: {보결}','분리줄'],
   ['askLine','묻기 교시','{교시}교시 {반}: {보결}','묻기줄'],['askMorning','묻기 아침','아침시간 지도: {보결}','묻기줄'],['askLunch','묻기 점심','점심시간 지도: {보결}','묻기줄']];
-const TPLG=[['','문장',''],['간단형','교시별 줄 — 간단형','안내문 양식이 \'간단형\'일 때'],['인사형','교시별 줄 — 인사형','\'인사형\'일 때. 마지막 줄 끝에 \'입니다.\'가 저절로 붙습니다'],['분리줄','교시별 줄 — 분리조치',''],['묻기줄','교시별 줄 — 가능 여부 묻기','']];
-const TPLX={담당자:'',날짜:'12월 8일 화요일',반:'3-2',이름:'○○○',교과:'과학',교시:'2',보결:'△△△ 선생님'};
+// 양식 화면: 안내문 종류마다 카드 하나(왼쪽 문구 칸, 오른쪽 그 안내문 전체 미리보기)
+const TPLG=[['확정','확정 안내문 — 공통','모든 확정 안내문의 첫 줄·머리말·끝인사',['hello','homeHead','subjHead','tempHead','bye']],
+  ['간단형','간단형 교시 줄','일반 보결 양식이 간단형일 때',['lineHome','lineSubj','lineMorning','lineLunch']],
+  ['인사형','인사형 교시 줄','인사형일 때. 마지막 줄 끝에 "입니다."가 저절로 붙습니다',['gHome','gSubj','gMorning','gLunch']],
+  ['분리','분리조치 안내문','',['sepHead','sepLine','sepLunch']],
+  ['묻기','① 가능 여부 묻기','배정 전에 미리 보내는 글',['askHello','askLine','askMorning','askLunch','askEnd']]];
+const TPLX={날짜:'12월 8일 화요일',반:'3-2',이름:'○○○',교과:'과학',교시:'2',보결:'△△△ 선생님'};
+function tplPreview(g){const X=(k,v)=>tpl(k,{...TPLX,...v}),bye=X('bye').trim(),B=L=>(bye?[...L,'',bye]:L).join('\n');
+  if(g==='확정')return B([X('hello'),X('homeHead'),'','2교시-△△△ 선생님'])+'\n\n— 전담 결강일 때 둘째 줄 —\n'+X('subjHead')+'\n\n— 임시담임 원래 수업 안내 —\n'+X('tempHead');
+  if(g==='간단형')return B([X('hello'),X('homeHead'),'',X('lineMorning'),X('lineHome'),X('lineHome',{교시:'3'}),X('lineLunch')])+'\n\n— 전담 결강일 때 줄 —\n'+X('lineSubj');
+  if(g==='인사형')return B([X('hello')+' 12월 8일 화요일 3-2 보결',X('gMorning'),X('gHome'),X('gHome',{교시:'3'}),X('gLunch')+'입니다.'])+'\n\n— 전담 결강일 때 줄 —\n'+X('gSubj',{보결:'△△△ 선생님(담임)'});
+  if(g==='분리')return B([X('hello'),'',X('sepHead',{날짜:'내일(12월 8일 화요일)'}),'','대상 학생: 3-2 김○○',X('sepLine'),X('sepLine',{교시:'3'}),X('sepLunch')]);
+  return [X('askHello'),'내일(12월 8일 화요일) 3-2 ○○○ 선생님 출장으로 인해 3-2 보결 배정하려고 합니다','',X('askMorning',{보결:'3-1 △△△ 선생님'}),X('askLine',{반:'',보결:'3-1 △△△ 선생님'}),X('askLunch',{보결:'3-1 △△△ 선생님'}),'',X('askEnd')].join('\n');}
 function renderTpl(){const box=$('tplBox');if(!box)return;const cur=S.settings.tpl||{};
-  box.innerHTML=TPLG.map(([g,gn,gd])=>`<h3 class="msgsub">${gn} <span class="muted">${gd}</span></h3>`+TPL.filter(x=>(x[3]||'')===g).map(([k,n,d])=>
-    `<label class="f" style="margin-bottom:8px">${n}<textarea data-tpl="${k}" rows="1" style="font-size:15px">${esc(cur[k]??d)}</textarea><span class="muted" style="font-size:13px" id="tplEx-${k}"></span></label>`).join('')).join('');
-  const ex=k=>{const e=$('tplEx-'+k);if(e)e.textContent='예: '+(tpl(k,{...TPLX,담당자:(S.settings.managerName||'').trim()})||'(비어 있음 — 붙이지 않음)');};
-  box.querySelectorAll('[data-tpl]').forEach(ta=>{ex(ta.dataset.tpl);
-    ta.oninput=()=>{S.settings.tpl={...S.settings.tpl,[ta.dataset.tpl]:ta.value};ex(ta.dataset.tpl);};
+  box.innerHTML=TPLG.map(([g,gn,gd,ks])=>`<div class="tplcard"><div class="tplhead"><b>${gn}</b> <span class="muted">${gd}</span></div><div class="tplbody"><div>${ks.map(k=>{const [,n,d]=TPL.find(x=>x[0]===k),v=cur[k]??d;
+      return `<label class="tplf"><span>${n}</span><textarea data-tpl="${k}" rows="${v.length>36?2:1}">${esc(v)}</textarea></label>`;}).join('')}</div>
+    <div class="tplprev"><div class="muted" style="font-size:12px;margin-bottom:4px">미리보기</div><pre id="tplPv-${g}"></pre></div></div></div>`).join('');
+  const pv=()=>TPLG.forEach(([g])=>{$('tplPv-'+g).textContent=tplPreview(g);});pv();
+  const fit=ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px';}; // 문구가 다 보이게 칸 높이 맞춤
+  box.querySelectorAll('[data-tpl]').forEach(ta=>{fit(ta);
+    ta.oninput=()=>{S.settings.tpl={...S.settings.tpl,[ta.dataset.tpl]:ta.value};pv();fit(ta);};
     ta.onchange=()=>{save();renderMsg();};});}
 function tpl(k,v){const d=TPL.find(x=>x[0]===k),s=(S.settings.tpl||{})[k]??d[2],V={담당자:(S.settings.managerName||'').trim(),...v};
   return s.replace(/ ?{(.+?)}/g,(m,n)=>n in V?(V[n]?m.replace(/{.+}/,V[n]):''):m);} // 값이 비면 앞 띄어쓰기까지 지움
