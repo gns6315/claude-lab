@@ -142,6 +142,9 @@
   .mpwho select{font-size:16px;padding:8px 10px;min-width:200px}.mpwho select.need{outline:3px solid #f59e0b;background:#fffbeb}
   .mpchip{display:inline-flex;align-items:center;gap:4px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:999px;padding:4px 6px 4px 12px;margin:2px 6px 2px 0;font-weight:700}
   .mpchip small{color:var(--muted);font-weight:400}.mpchip button{border:0;background:#fff;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:14px;color:#b91c1c}
+  .draftlist{margin:10px 0;padding:10px 12px;border:1px solid #c7d2fe;border-radius:12px;background:#f5f7ff}
+  .draftlist .dl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e0e7ff}.draftlist .dl:first-of-type{margin-top:6px}
+  .draftlist .dl .t{font-weight:700}.draftlist .dl .muted{font-size:13px}.draftlist .dl .btn:first-of-type,.draftlist .dl .tag{margin-left:auto}.draftlist .dl.on{background:#eef2ff;border-radius:8px;padding-left:8px}
   .draftbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:8px 12px;border-radius:10px;background:#fefce8;border:1px solid #fde68a}.draftbar .btn{margin-left:auto}
   .ckalldone{padding:12px 14px;color:#15803d;font-weight:700}
   .ckrow{display:grid;grid-template-columns:22px 54px 48px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -632,6 +635,7 @@
       <div id="draftNote"></div>
       <div id="pendingList"></div>
     </div>
+    <div id="draftList"></div>
   </div>
 
   <div class="card print step-card" id="resultCard">
@@ -901,7 +905,7 @@ function normalize(s){const b=blank();s.settings=Object.assign(b.settings,s.sett
     const seen=Array.isArray(s.settings.shortSeen)?s.settings.shortSeen:s.settings.shortTeachers.slice(); // 직접 뺀 강사는 다시 넣지 않음
     src.forEach(n=>{if(!seen.includes(n)){seen.push(n);if(!s.settings.shortTeachers.includes(n))s.settings.shortTeachers.push(n);}});
     s.settings.shortSeen=seen;}
-  for(const k of ['periods','subjTT','classTT'])s[k]=s[k]||b[k];s.ttTemp=s.ttTemp||{};s.ttTempLink=s.ttTempLink||{};s.absences=s.absences||[];s.log=s.log||[];
+  for(const k of ['periods','subjTT','classTT'])s[k]=s[k]||b[k];s.ttTemp=s.ttTemp||{};s.ttTempLink=s.ttTempLink||{};s.absences=s.absences||[];s.log=s.log||[];s.drafts=s.drafts||[];
   s.teachers.forEach(t=>{if(t.candidate===undefined)t.candidate=true;if(t.freesHomeroom===undefined)t.freesHomeroom=true;
     t.baseCount=+t.baseCount||0;t.baseLunch=+t.baseLunch||0;t.grades=t.grades||[];});
   // 한 번만: 보결을 하지 않는 항목 정리(영양·교감·교장, 운동장·영어실 같은 장소 칸)
@@ -1420,7 +1424,7 @@ function dayWord(ds){const t=iso(new Date()),d=new Date();d.setDate(d.getDate()+
   return ds===t?`오늘(${k})`:ds===tm?`내일(${k})`:k;}
 function subText(s){return s.extName?s.extName+' 강사님':T(s.subId)?T(s.subId).name+' 선생님':'(미정)';}
 function buildMessages(){if(!plan||!plan.slots.length)return [];
-  const who=(S.settings.managerName||'').trim(),hello=`안녕하세요 보결 담당 교사${who?' '+who:''}입니다.`;
+  const who=(S.settings.managerName||'').trim(),hello=`안녕하세요. 보결 담당교사${who?' '+who:''}입니다.`;
   const out=[],later=[],dates=[...new Set(plan.slots.map(s=>s.date))].sort();
   const line=s=>s.kind==='점심'?`점심 지도: ${subText(s)}`:`${s.p}교시: ${subText(s)}`;
   const ord=s=>s.kind==='아침'?0:s.kind==='점심'?lunchAfter(grade(s.cls))+0.5:s.p;
@@ -1437,15 +1441,16 @@ function buildMessages(){if(!plan||!plan.slots.length)return [];
       const who=(S.settings.managerName||'').trim(),dw='일월화수목금토'[D.getDay()];
       const subD=s=>{const u=T(s.subId);return u?(desc(u)?desc(u)+' ':'')+u.name+' 선생님':subText(s);};
       if(greet&&!temp){
-        const L2=[`안녕하세요, 보결 담당 교사${who?' '+who:''}입니다. ${D.getMonth()+1}월 ${D.getDate()}일 ${dw}요일 ${isHome?t.cls:(t?t.name+' 선생님('+desc(t)+')':'')} 보결`];
+        const L2=[`${hello} ${D.getMonth()+1}월 ${D.getDate()}일 ${dw}요일 ${isHome?t.cls:(t?t.name+' 선생님('+desc(t)+')':'')} 보결`];
         rows.forEach((s,i)=>{const end=i===rows.length-1?'입니다.':'';
           L2.push(s.kind==='아침'?`아침시간 ${subD(s)}${end}`:s.kind==='점심'?`점심시간 ${subD(s)}${end}`:(isHome?`${s.p}교시 ${subD(s)}${end}${extra(s)}`:`${s.p}교시 ${s.cls} ${T(s.subId)&&T(s.subId).cls===s.cls?T(s.subId).name+' 선생님(담임)':subD(s)}${end}${extra(s)}`));});
         out.push({title:`${md} ${isHome?t.cls:(t?t.name:'')} 보결`,text:L2.join('\n')});continue;}
-      const L=[isHome?`${md} ${t.cls} 보결 배정 관련 안내입니다. 확인 부탁드립니다.`:`${md} ${t?t.name:''} 선생님(${t?desc(t):''}) 결강 보결 배정 관련 안내입니다. 확인 부탁드립니다.`,''];
+      const L=[hello,isHome?`${md} ${t.cls} 보결 배정 관련 안내입니다. 확인 부탁드립니다.`:`${md} ${t?t.name:''} 선생님(${t?desc(t):''}) 결강 보결 배정 관련 안내입니다. 확인 부탁드립니다.`,''];
       if(temp){L.push(`임시담임-${subText(temp)} (${rows.some(s=>s.kind==='아침')?'아침, ':''}${rows.filter(s=>s.kind!=='점심'&&s.kind!=='아침').map(s=>s.p).join(', ')}교시${rows.some(s=>s.kind==='점심')?', 점심':''})`);
         const subs=gen.filter(s=>s.kind==='전담결강'&&s.reason==='임시담임 배정'&&s.absentId===temp.subId).sort((x,y)=>x.p-y.p);
         if(subs.length){const tn=T(temp.subId)?.name||'';
-          later.push({title:`${md} ${tn} 선생님 원래 수업`,text:`안녕하세요, ${md} ${tn} 선생님의 임시 담임 배정으로 기존 전담 수업은 담임 보결로 대체되니 참고 부탁드립니다, 감사합니다.`
+          later.push({title:`${md} ${tn} 선생님 원래 수업`,text:`${hello}
+${md} ${tn} 선생님의 임시 담임 배정으로 기존 전담 수업은 담임 보결로 대체되니 참고 부탁드립니다, 감사합니다.`
             +'\n\n'+subs.map(s=>`${s.p}교시 ${s.cls}-${subText(s)}`).join('\n')});}}
       else rows.forEach(s=>L.push(s.kind==='아침'?`아침-${subText(s)}`:s.kind==='점심'?`점심-${subText(s)}`:isHome?`${s.p}교시-${subText(s)}${extra(s)}`:`${s.p}교시 ${s.cls}-${subText(s)}${extra(s)}`));
       out.push({title:`${md} ${isHome?t.cls:(t?t.name:'')} 보결`,text:L.join('\n')});}
@@ -1484,11 +1489,30 @@ function renderMsg(){const box=$('msgBox');if(!box)return;const keep=plan;if(!pl
     try{await navigator.clipboard.writeText(ta.value);}catch(e){ta.select();document.execCommand('copy');}
     b.textContent='복사됨 ✓';setTimeout(()=>b.textContent='복사',1500);toast('복사했습니다. 메신저 창에서 Ctrl+V로 붙여 넣으세요.',3200);});}
 const DRAFT=KEY+'-draft';
-function saveDraft(){const has=pending.length||plan;try{if(has)localStorage.setItem(DRAFT,JSON.stringify({at:Date.now(),pending,plan}));else localStorage.removeItem(DRAFT);}catch(e){}
+let loadedDraft=''; // 목록에서 불러온 임시 저장(다시 저장하면 그 자리에 덮어씀)
+function draftTitle(){const ds=[...new Set(pending.map(a=>a.from))].sort(),who=[...new Set(pending.map(a=>a.kind==='분리'?a.cls+' 분리조치':(T(a.tid)?.name||'')))].filter(Boolean);
+  return (ds.length?fmtDate(ds[0])+(ds.length>1?' 외':''):'')+' '+who.slice(0,3).join('·')+(who.length>3?' 외 '+(who.length-3)+'명':'');}
+function keepDraft(){if(!pending.length&&!plan)return alert('저장할 결강이나 배정 결과가 없습니다.');
+  const d={id:loadedDraft||uid(),at:Date.now(),title:draftTitle(),pending:JSON.parse(JSON.stringify(pending)),plan:plan?JSON.parse(JSON.stringify(plan)):null};
+  const i=S.drafts.findIndex(x=>x.id===d.id);if(i>=0)S.drafts[i]=d;else S.drafts.unshift(d);loadedDraft=d.id;save();saveDraft();
+  toast(i>=0?'임시 저장을 새 내용으로 바꿨습니다 💾':'임시 저장했습니다 💾 아래 [임시 저장 목록]에서 언제든 다시 불러올 수 있어요.',3200);}
+function renderDraftList(){const box=$('draftList');if(!box)return;const L=S.drafts||[];
+  if(!L.length){box.innerHTML='';return;}
+  box.innerHTML=`<div class="draftlist"><b>💾 임시 저장 목록</b> <span class="muted">${L.length}개 · 확정 저장 전이라 보결일지에는 안 들어갔습니다</span>
+    ${L.map(d=>`<div class="dl${d.id===loadedDraft?' on':''}"><span class="t">${esc(d.title||'임시 저장')}</span><span class="muted">결강 ${d.pending.length}건${d.plan?' · 배정 '+d.plan.slots.length+'칸':' · 배정 전'} · ${new Date(d.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})} 저장</span>
+      ${d.id===loadedDraft?'<span class="tag ok">지금 여는 중</span>':`<button type="button" class="btn sm primary" data-dload="${d.id}">불러오기</button>`}<button type="button" class="btn sm danger" data-ddel="${d.id}">지우기</button></div>`).join('')}</div>`;
+  box.querySelectorAll('[data-dload]').forEach(b=>b.onclick=async ()=>{const d=S.drafts.find(x=>x.id===b.dataset.dload);if(!d)return;
+    if((pending.length||plan)&&!await askOK('지금 화면의 결강·배정을 이 임시 저장으로 바꿀까요?\n(지금 것을 남기려면 먼저 [💾 임시 저장]을 누르세요)'))return;
+    pending=JSON.parse(JSON.stringify(d.pending));plan=d.plan?JSON.parse(JSON.stringify(d.plan)):null;loadedDraft=d.id;lastSaved=null;renderPending();renderPlan();
+    toast('임시 저장을 불러왔습니다. 고친 뒤 [💾 임시 저장]을 다시 누르면 이 자리에 저장됩니다.',3500);$('pendingWrap').scrollIntoView({behavior:'smooth',block:'start'});});
+  box.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=async ()=>{const d=S.drafts.find(x=>x.id===b.dataset.ddel);if(!d||!await askOK('"'+(d.title||'임시 저장')+'" 임시 저장을 지울까요?'))return;
+    S.drafts=S.drafts.filter(x=>x!==d);if(loadedDraft===d.id)loadedDraft='';save();saveDraft();});}
+function saveDraft(){renderDraftList();const has=pending.length||plan;try{if(has)localStorage.setItem(DRAFT,JSON.stringify({at:Date.now(),pending,plan,from:loadedDraft}));else localStorage.removeItem(DRAFT);}catch(e){}
   const n=$('draftNote');if(!n)return;if(!has){n.innerHTML='';return;}
-  n.innerHTML=`<div class="draftbar">📌 <b>임시 저장됨</b> <span class="muted">${new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})} · 확정 저장 전이라 보결일지에는 아직 안 들어갔습니다. 창을 닫아도 다음에 열면 이어서 할 수 있어요.</span><button type="button" class="btn sm danger" id="draftClear">임시 배정 지우기</button></div>`;
-  $('draftClear').onclick=async ()=>{if(!await askOK('등록한 결강과 배정 결과를 모두 지울까요? (보결일지는 그대로)'))return;pending=[];plan=null;renderPending();renderPlan();};}
-function loadDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT));if(!d||!(d.pending?.length||d.plan))return;pending=d.pending||[];plan=d.plan||null;
+  n.innerHTML=`<div class="draftbar">📌 <b>임시 저장됨</b> <span class="muted">${new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})} · 확정 저장 전이라 보결일지에는 아직 안 들어갔습니다. 창을 닫아도 이 브라우저에서는 이어서 할 수 있고, 따로 남기려면 [💾 임시 저장]을 누르세요.</span><button type="button" class="btn primary" id="draftKeep">💾 임시 저장${loadedDraft&&S.drafts.some(x=>x.id===loadedDraft)?' (덮어쓰기)':''}</button><button type="button" class="btn sm danger" id="draftClear">화면에서 지우기</button></div>`;
+  $('draftKeep').onclick=keepDraft;
+  $('draftClear').onclick=async ()=>{if(!await askOK('화면의 결강과 배정 결과를 지울까요?\n(보결일지와 [임시 저장 목록]은 그대로)'))return;pending=[];plan=null;loadedDraft='';renderPending();renderPlan();};}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT));if(!d||!(d.pending?.length||d.plan))return;pending=d.pending||[];plan=d.plan||null;loadedDraft=d.from||'';
   setTimeout(()=>toast(`지난번 임시 저장한 배정을 불러왔습니다 (${new Date(d.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})})`,3500),300);}catch(e){}}
 function renderPending(){renderPick();setTimeout(aSummary);saveDraft();
   $('pendingWrap').classList.toggle('on',pending.length>0);$('pendingCount').textContent=pending.length?pending.length+'건':'';
@@ -1812,6 +1836,7 @@ function initAssign(){initDayNav();initSepPick();renderReason();renderExtRow();
           yes:'✔ 네, 이미 입력했어요',yesSub:'입력 확인 탭에 \'입력함\'으로 표시',no:'아직 안 했어요',noSub:'\'미입력\'으로 두고 나중에 체크'});
         if(yes)nl.forEach(l=>l.done=true);}}
     lastSaved={plan:keepPlan,pending:keepPending,logIds:S.log.slice(n0).map(l=>l.id),absIds:S.absences.slice(a0).map(a=>a.id)};
+    if(loadedDraft){S.drafts=S.drafts.filter(d=>d.id!==loadedDraft);loadedDraft='';} // 확정했으니 임시 저장 목록에서 뺌
     pending=[];plan=null;save();renderAll();toast('보결일지에 저장했습니다 ✓',3000);
     setTimeout(()=>$('resultCard').scrollIntoView({behavior:'smooth',block:'start'}),60);};
 }
