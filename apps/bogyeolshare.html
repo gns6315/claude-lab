@@ -568,6 +568,7 @@
     <button data-tab="teachers">교사 설정</button>
     <button data-tab="tt">시간표 설정</button>
     <button data-tab="sep">분리조치</button>
+    <button data-tab="msgtpl">안내문 양식</button>
     <button data-tab="etc">규정·백업</button>
   </nav>
   <div class="hdtools noprint"><button id="fontBtn" title="화면 글자를 크게 합니다">가 글자 크기: 보통</button><button id="helpBtn">? 사용법</button></div>
@@ -813,6 +814,15 @@
   </details>
 </section>
 
+<!-- ===== 안내문 양식 ===== -->
+<section class="tab" id="tab-msgtpl">
+  <div class="card">
+    <div class="card-title"><span class="num" style="background:#0f766e">✉</span><h2>메신저 안내문 양식</h2>
+      <button class="btn sm" id="tplReset" style="margin-left:auto">기본 양식으로 되돌리기</button></div>
+    <p class="muted" style="font-size:14px">문구를 고치면 저장되고, 보결 배정의 메신저 안내문에 바로 쓰입니다. <b>{담당자} {날짜} {반} {이름} {교과} {교시} {보결}</b>은 저절로 채워지니 그대로 두세요. 값이 없으면 그 자리는 빠집니다. (교체수업)·※청소·하교지도 표시는 줄 끝에 저절로 붙습니다.</p>
+    <div id="tplBox"></div>
+  </div>
+</section>
 <!-- ===== 규정·백업 ===== -->
 <section class="tab" id="tab-etc">
   <div class="card">
@@ -1082,8 +1092,8 @@ function candidates(slot){
     let bz=busy(t,slot.date,slot.p,slot);
     if(!bz&&['보건','상담','사서'].includes(t.type)&&['담임결강','전담결강'].includes(slot.kind)&&!isCC(slot.subject))bz='비교과 — 교과 수업 불가(창체만 가능)';
     if(!bz&&lowP4(t,slot))bz='3~6학년 전담 — 1·2학년 4교시 불가';
-    return {t,tier:r[0],ord:r[1],why:r[2],busy:bz,cnt:countOf(t.id)};})
-   .sort((a,b)=>(!!a.busy-!!b.busy)||a.tier-b.tier||a.cnt-b.cnt||a.ord-b.ord||sortTeachers(a.t,b.t));}
+    return {t,tier:r[0],ord:r[1],why:r[2]+(t.wish&&r[0]<99?' · 보결 희망':''),busy:bz,cnt:countOf(t.id)};})
+   .sort((a,b)=>(!!a.busy-!!b.busy)||a.tier-b.tier||(!!b.t.wish-!!a.t.wish)||a.cnt-b.cnt||a.ord-b.ord||sortTeachers(a.t,b.t));}
 
 /* ================= 배정 ================= */
 function pinOf(a,p,cls){const hit=L=>(L||[]).find(x=>x.p===p&&(!x.cls||x.cls===cls));const pn=hit(a.pins);
@@ -1180,7 +1190,7 @@ function buildPlan(manual){
     const ct=cover&&T(cover.subId);
     if(ct&&ct.type!=='담임'&&!busy(ct,s.date,0,s)){s.subId=ct.id;s.why=la+'교시 보결 교사';continue;}
     const pool=S.teachers.filter(t=>t.candidate&&t.type!=='담임'&&!absentDay(t.id,s.date)&&!plan.slots.some(x=>x.kind==='점심'&&x.subId===t.id&&x.date===s.date)&&!busy(t,s.date,0,s))
-      .sort((a,b)=>lunchOf(a.id)-lunchOf(b.id)||(ORDER[a.type]??4)-(ORDER[b.type]??4));
+      .sort((a,b)=>(!!b.wish-!!a.wish)||lunchOf(a.id)-lunchOf(b.id)||(ORDER[a.type]??4)-(ORDER[b.type]??4));
     s.subId=pool[0]?.id||null;s.why=pool[0]?'점심 횟수 적은 순':'가용 교사 없음';
   }
   slots.filter(x=>x.kind==='아침'&&x.tempId).forEach(s=>{s.subId=s.tempId;s.why='임시담임';});
@@ -1188,7 +1198,7 @@ function buildPlan(manual){
     const cover=slots.find(x=>x.kind==='담임결강'&&x.cls===s.cls&&x.date===s.date&&x.p===1);const ct=cover&&T(cover.subId);
     if(ct&&ct.type!=='담임'&&!busy(ct,s.date,0,s)){s.subId=ct.id;s.why='1교시 보결 교사';continue;}
     const pool=S.teachers.filter(t=>t.candidate&&t.type!=='담임'&&!absentDay(t.id,s.date)&&!plan.slots.some(x=>x.kind==='아침'&&x.subId===t.id&&x.date===s.date)&&!busy(t,s.date,0,s))
-      .sort((a,b)=>morningOf(a.id)-morningOf(b.id)||(ORDER[a.type]??4)-(ORDER[b.type]??4));
+      .sort((a,b)=>(!!b.wish-!!a.wish)||morningOf(a.id)-morningOf(b.id)||(ORDER[a.type]??4)-(ORDER[b.type]??4));
     s.subId=pool[0]?.id||null;s.why=pool[0]?'아침 횟수 적은 순':'가용 교사 없음';}
   slots.sort((a,b)=>a.date.localeCompare(b.date)||a.cls.localeCompare(b.cls,'ko',{numeric:true})||(a.p||9)-(b.p||9));
   const tmpUsed=[...new Set(slots.map(s=>s.date))].flatMap(ds=>Object.keys(S.ttTemp||{}).filter(k=>k.endsWith('|'+ds)).map(k=>fmtDate(ds)+' '+tmpTargetName(k.split('|')[0])));
@@ -1430,6 +1440,7 @@ function dayWord(ds){const t=iso(new Date()),d=new Date();d.setDate(d.getDate()+
   return ds===t?`오늘(${k})`:ds===tm?`내일(${k})`:k;}
 function subText(s){return s.extName?s.extName+' 강사님':T(s.subId)?T(s.subId).name+' 선생님':'(미정)';}
 // 안내문 양식: 선생님이 [양식 고치기]에서 바꾼 문구(S.settings.tpl)가 있으면 그것을 씀
+// [이름표, 설명, 기본 문구, 묶음]
 const TPL=[['hello','확정 안내문 첫 줄','안녕하세요. 보결 담당교사 {담당자}입니다.'],
   ['homeHead','담임 결강 머리말','{날짜} {반} 보결 배정 관련 안내입니다. 확인 부탁드립니다.'],
   ['subjHead','전담 결강 머리말','{날짜} {이름} 선생님({교과}) 결강 보결 배정 관련 안내입니다. 확인 부탁드립니다.'],
@@ -1437,13 +1448,26 @@ const TPL=[['hello','확정 안내문 첫 줄','안녕하세요. 보결 담당�
   ['sepHead','분리조치 머리말','{날짜} 학교폭력 관련 보결 안내입니다.'],
   ['bye','끝인사 (비우면 안 붙임)','항상 협조 감사합니다 ^^'],
   ['askHello','가능 여부 묻기 첫 줄','안녕하세요, 보결 담당교사 {담당자}입니다.'],
-  ['askEnd','가능 여부 묻기 끝 문장','가능하신지 최대한 빠른 회신 부탁드립니다.']];
+  ['askEnd','가능 여부 묻기 끝 문장','가능하신지 최대한 빠른 회신 부탁드립니다.'],
+  ['lineHome','담임 결강','{교시}교시-{보결}','간단형'],['lineSubj','전담 결강','{교시}교시 {반}-{보결}','간단형'],['lineMorning','아침 지도','아침-{보결}','간단형'],['lineLunch','점심 지도','점심-{보결}','간단형'],
+  ['gHome','담임 결강','{교시}교시 {보결}','인사형'],['gSubj','전담 결강','{교시}교시 {반} {보결}','인사형'],['gMorning','아침 지도','아침시간 {보결}','인사형'],['gLunch','점심 지도','점심시간 {보결}','인사형'],
+  ['sepLine','분리조치 교시','{교시}교시: {보결}','분리줄'],['sepLunch','분리조치 점심','점심 지도: {보결}','분리줄'],
+  ['askLine','묻기 교시','{교시}교시 {반}: {보결}','묻기줄'],['askMorning','묻기 아침','아침시간 지도: {보결}','묻기줄'],['askLunch','묻기 점심','점심시간 지도: {보결}','묻기줄']];
+const TPLG=[['','문장',''],['간단형','교시별 줄 — 간단형','안내문 양식이 \'간단형\'일 때'],['인사형','교시별 줄 — 인사형','\'인사형\'일 때. 마지막 줄 끝에 \'입니다.\'가 저절로 붙습니다'],['분리줄','교시별 줄 — 분리조치',''],['묻기줄','교시별 줄 — 가능 여부 묻기','']];
+const TPLX={담당자:'',날짜:'12월 8일 화요일',반:'3-2',이름:'○○○',교과:'과학',교시:'2',보결:'△△△ 선생님'};
+function renderTpl(){const box=$('tplBox');if(!box)return;const cur=S.settings.tpl||{};
+  box.innerHTML=TPLG.map(([g,gn,gd])=>`<h3 class="msgsub">${gn} <span class="muted">${gd}</span></h3>`+TPL.filter(x=>(x[3]||'')===g).map(([k,n,d])=>
+    `<label class="f" style="margin-bottom:8px">${n}<textarea data-tpl="${k}" rows="1" style="font-size:15px">${esc(cur[k]??d)}</textarea><span class="muted" style="font-size:13px" id="tplEx-${k}"></span></label>`).join('')).join('');
+  const ex=k=>{const e=$('tplEx-'+k);if(e)e.textContent='예: '+(tpl(k,{...TPLX,담당자:(S.settings.managerName||'').trim()})||'(비어 있음 — 붙이지 않음)');};
+  box.querySelectorAll('[data-tpl]').forEach(ta=>{ex(ta.dataset.tpl);
+    ta.oninput=()=>{S.settings.tpl={...S.settings.tpl,[ta.dataset.tpl]:ta.value};ex(ta.dataset.tpl);};
+    ta.onchange=()=>{save();renderMsg();};});}
 function tpl(k,v){const d=TPL.find(x=>x[0]===k),s=(S.settings.tpl||{})[k]??d[2],V={담당자:(S.settings.managerName||'').trim(),...v};
   return s.replace(/ ?{(.+?)}/g,(m,n)=>n in V?(V[n]?m.replace(/{.+}/,V[n]):''):m);} // 값이 비면 앞 띄어쓰기까지 지움
 function buildMessages(){if(!plan||!plan.slots.length)return [];
   const hello=tpl('hello');
   const out=[],later=[],dates=[...new Set(plan.slots.map(s=>s.date))].sort();
-  const line=s=>s.kind==='점심'?`점심 지도: ${subText(s)}`:`${s.p}교시: ${subText(s)}`;
+  const line=s=>s.kind==='점심'?tpl('sepLunch',{보결:subText(s)}):tpl('sepLine',{교시:s.p,보결:subText(s)});
   const ord=s=>s.kind==='아침'?0:s.kind==='점심'?lunchAfter(grade(s.cls))+0.5:s.p;
   for(const ds of dates){const day=plan.slots.filter(s=>s.date===ds);
     // 일반 보결
@@ -1460,7 +1484,7 @@ function buildMessages(){if(!plan||!plan.slots.length)return [];
       if(greet&&!temp){
         const L2=[`${hello} ${D.getMonth()+1}월 ${D.getDate()}일 ${dw}요일 ${isHome?t.cls:(t?t.name+' 선생님('+desc(t)+')':'')} 보결`];
         rows.forEach((s,i)=>{const end=i===rows.length-1?'입니다.':'';
-          L2.push(s.kind==='아침'?`아침시간 ${subD(s)}${end}`:s.kind==='점심'?`점심시간 ${subD(s)}${end}`:(isHome?`${s.p}교시 ${subD(s)}${end}${extra(s)}`:`${s.p}교시 ${s.cls} ${T(s.subId)&&T(s.subId).cls===s.cls?T(s.subId).name+' 선생님(담임)':subD(s)}${end}${extra(s)}`));});
+          L2.push(s.kind==='아침'?tpl('gMorning',{보결:subD(s)})+end:s.kind==='점심'?tpl('gLunch',{보결:subD(s)})+end:(isHome?tpl('gHome',{교시:s.p,보결:subD(s)})+end+extra(s):tpl('gSubj',{교시:s.p,반:s.cls,보결:T(s.subId)&&T(s.subId).cls===s.cls?T(s.subId).name+' 선생님(담임)':subD(s)})+end+extra(s)));});
         out.push({title:`${md} ${isHome?t.cls:(t?t.name:'')} 보결`,text:L2.join('\n')});continue;}
       const L=[hello,isHome?tpl('homeHead',{날짜:md,반:t.cls}):tpl('subjHead',{날짜:md,이름:t?t.name:'',교과:t?desc(t):''}),''];
       if(temp){L.push(`임시담임-${subText(temp)} (${rows.some(s=>s.kind==='아침')?'아침, ':''}${rows.filter(s=>s.kind!=='점심'&&s.kind!=='아침').map(s=>s.p).join(', ')}교시${rows.some(s=>s.kind==='점심')?', 점심':''})`);
@@ -1473,7 +1497,7 @@ function buildMessages(){if(!plan||!plan.slots.length)return [];
           for(const s of subs.filter(s=>!isH(s))){const H=homeroomOf(s.cls),ab=H&&pd.find(a=>a.tid===H.id&&a.from<=s.date&&a.to>=s.date&&(a.allDay||a.periods.includes(s.p))),rs=ab?(ab.reason||'').trim():'';
             tx+=`\n\n또한 ${ab?`${s.cls} ${H.name} 선생님의 ${rs}${ro(rs)} `:''}${s.p}교시 보결은 ${subD(s)}께서 맡아주실 예정이니 참고 부탁드립니다.\n${s.p}교시 ${s.cls}-${subText(s)}`;}
           later.push({title:`${md} ${tn} 선생님 원래 수업`,text:tx});}}
-      else rows.forEach(s=>L.push(s.kind==='아침'?`아침-${subText(s)}`:s.kind==='점심'?`점심-${subText(s)}`:isHome?`${s.p}교시-${subText(s)}${extra(s)}`:`${s.p}교시 ${s.cls}-${subText(s)}${extra(s)}`));
+      else rows.forEach(s=>L.push(s.kind==='아침'?tpl('lineMorning',{보결:subText(s)}):s.kind==='점심'?tpl('lineLunch',{보결:subText(s)}):tpl(isHome?'lineHome':'lineSubj',{교시:s.p,반:s.cls,보결:subText(s)})+extra(s)));
       out.push({title:`${md} ${isHome?t.cls:(t?t.name:'')} 보결`,text:L.join('\n')});}
     out.push(...later.splice(0));
     // 분리조치(학급별)
@@ -1496,7 +1520,7 @@ function buildAsks(){if(!plan||!plan.slots.length)return [];const out=[];const w
     for(const [k,rows] of Object.entries(g)){rows.sort((x,y)=>ord(x)-ord(y));const sep=k[0]==='S',t=T(rows[0].absentId),isHome=t&&t.type==='담임',rs=(rows[0].reason||'').trim();
       const head=sep?`${dayWord(ds)} ${rows[0].cls} 학교폭력 관련 분리 지도 배정하려고 합니다`
         :`${dayWord(ds)} ${isHome?t.cls+' ':''}${t?t.name:''} 선생님${isHome||!t?'':'('+desc(t)+')'} ${rs?rs+ro(rs)+' 인해 ':''}${isHome?t.cls+' ':''}보결 배정하려고 합니다`;
-      const L=[tpl('askHello'),head,''];rows.forEach(s=>L.push((s.kind==='아침'?'아침시간 지도':s.kind==='점심'?'점심시간 지도':s.p+'교시'+(isHome||sep?'':' '+s.cls))+': '+subD(s)+(s.swap?' (교체수업)':'')));
+      const L=[tpl('askHello'),head,''];rows.forEach(s=>L.push((s.kind==='아침'?tpl('askMorning',{보결:subD(s)}):s.kind==='점심'?tpl('askLunch',{보결:subD(s)}):tpl('askLine',{교시:s.p,반:isHome||sep?'':s.cls,보결:subD(s)}))+(s.swap?' (교체수업)':'')));
       L.push('',tpl('askEnd'));
       out.push({ask:1,title:`${fmtDate(ds)} ${sep?rows[0].cls+' 분리조치':isHome?t.cls:(t?t.name:'')} 가능 여부 문의`,text:L.join('\n')});}}
   return out;}
@@ -1504,14 +1528,9 @@ function renderMsg(){const box=$('msgBox');if(!box)return;const keep=plan;if(!pl
   if(!ms.length&&!asks.length){box.innerHTML='';return;}
   const one=(m,i)=>`<div class="msg${m.ask?' ask':''}"><div class="msghead"><b>${esc(m.title)}</b><button class="btn sm primary" data-copy="${i}">복사</button></div><textarea id="msg${i}" rows="${Math.min(18,m.text.split('\n').length+1)}">${esc(m.text)}</textarea></div>`;
   box.innerHTML=`<div class="msgwrap"><div class="card-title" style="margin:18px 0 10px"><span class="num" style="background:#0f766e">✉</span><h2>메신저 안내문</h2><span class="muted" style="font-size:13px">배정을 고치면 자동으로 바뀝니다. 고쳐 쓴 뒤 복사해도 됩니다.</span><label class="f" style="margin-left:auto;flex-direction:row;align-items:center;gap:6px">일반 보결 양식<select id="msgStyle"><option value="simple">간단형 (1교시-○○○ 선생님)</option><option value="greet">인사형 (3교시 6-1 ○○○ 선생님)</option></select></label><button class="btn sm" id="tplBtn">✏️ 양식 고치기</button></div>
-    <div id="tplPanel" class="card" style="display:${renderMsg.tpl?'':'none'};margin-bottom:12px"><div class="muted" style="font-size:13px;margin-bottom:8px">문구를 고치면 칸을 벗어날 때 아래 안내문에 바로 반영됩니다. {담당자} {날짜} {반} {이름} {교과}는 저절로 채워집니다. 교시별 줄은 자동으로 만듭니다.</div>
-      ${TPL.map(([k,n,d])=>`<label class="f" style="margin-bottom:6px">${n}<textarea data-tpl="${k}" rows="1" style="font-size:15px">${esc((S.settings.tpl||{})[k]??d)}</textarea></label>`).join('')}
-      <button class="btn sm" id="tplReset">기본 양식으로 되돌리기</button></div>
     ${asks.length?`<h3 class="msgsub">① 먼저 가능하신지 묻기 <span class="muted">배정할 선생님들께 미리 보내고 회신을 받으세요</span></h3><div class="msgs">${asks.map(one).join('')}</div><h3 class="msgsub">② 확정 안내문 <span class="muted">회신을 받은 뒤 보내세요</span></h3>`:''}
     <div class="msgs">${ms.map((m,i)=>one(m,asks.length+i)).join('')}</div></div>`;
-  $('tplBtn').onclick=()=>{renderMsg.tpl=!renderMsg.tpl;$('tplPanel').style.display=renderMsg.tpl?'':'none';};
-  box.querySelectorAll('[data-tpl]').forEach(ta=>ta.onchange=()=>{S.settings.tpl={...S.settings.tpl,[ta.dataset.tpl]:ta.value};save();renderMsg();});
-  $('tplReset').onclick=async ()=>{if(!await askOK('안내문 양식을 처음 문구로 되돌릴까요?'))return;delete S.settings.tpl;save();renderMsg();};
+  $('tplBtn').onclick=()=>{document.querySelector('#nav button[data-tab="msgtpl"]').click();window.scrollTo(0,0);};
   $('msgStyle').value=S.settings.msgStyle||'simple';$('msgStyle').onchange=()=>{S.settings.msgStyle=$('msgStyle').value;save();renderMsg();};selectChips($('msgStyle'));
   box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const ta=$('msg'+b.dataset.copy);
     try{await navigator.clipboard.writeText(ta.value);}catch(e){ta.select();document.execCommand('copy');}
@@ -2138,7 +2157,7 @@ function renderTeacherEdit(){const box=$('teacherEdit');if(!box)return;const t=t
     <div class="rrow"><span class="lb">담당 학년</span>${[1,2,3,4,5,6].map(g=>tb('tgr',g,g+'학년',t.grades.includes(g))).join('')}<span class="hint">여러 개 누를 수 있음 · 임시담임 고를 때 씀</span></div>
     <div class="rrow"><span class="lb">과목</span>${SUBJECTS.map(s=>tb('tsub',s,s,t.subject===s)).join('')}<input type="text" id="teSubj" value="${esc(SUBJECTS.includes(t.subject)?'':t.subject||'')}" placeholder="그 밖의 과목 직접 입력" style="width:170px;border:1px solid var(--line2)"></div>
     <div class="rrow"><span class="lb">담임 비움</span>${tb('tfree',1,'비움 (전담 혼자 수업)',t.freesHomeroom)}${tb('tfree',0,'안 비움 (담임도 함께 들어감)',!t.freesHomeroom)}</div>`;}
-  body+=`<div class="rrow"><span class="lb">보결</span>${tb('tcand',1,'✓ 보결 함',t.candidate)}${tb('tcand',0,'보결 안 함',!t.candidate)}<span class="hint">'안 함'이면 자동 배정 후보에서 빠집니다(직접 고르는 목록에는 남음)</span></div>
+  body+=`<div class="rrow"><span class="lb">보결</span>${tb('tcand',1,'✓ 보결 함',t.candidate&&!t.wish)}${tb('tcand',2,'★ 보결 희망 (먼저 넣기)',t.candidate&&t.wish)}${tb('tcand',0,'보결 안 함',!t.candidate)}<span class="hint">'희망'이면 같은 규정 순위 안에서 횟수와 상관없이 먼저 넣습니다 · '안 함'이면 자동 배정 후보에서 빠집니다</span></div>
     <div class="rrow"><span class="lb">시작 횟수</span><span class="stepper"><button type="button" class="btn" data-tstep="baseCount|-1">−</button><b>${t.baseCount||0}</b><button type="button" class="btn" data-tstep="baseCount|1">＋</button></span>
       <span class="lb" style="width:auto;margin-left:18px">시작 점심</span><span class="stepper"><button type="button" class="btn" data-tstep="baseLunch|-1">−</button><b>${t.baseLunch||0}</b><button type="button" class="btn" data-tstep="baseLunch|1">＋</button></span><span class="hint">이 프로그램을 쓰기 전에 이미 한 횟수</span></div>`;
   box.innerHTML=`<div class="tedit ${tyCls(t.type)}"><div class="tehead"><span class="ty">${esc(t.type)}</span><span class="muted">이름</span><input type="text" id="teName" value="${esc(t.name)}"><span class="muted">${esc(desc(t))}</span>
@@ -2157,7 +2176,7 @@ function renderTeacherEdit(){const box=$('teacherEdit');if(!box)return;const t=t
   box.querySelectorAll('[data-tgr]').forEach(b=>b.onclick=()=>{const g=+b.dataset.tgr;t.grades=t.grades.includes(g)?t.grades.filter(x=>x!==g):[...t.grades,g].sort();tChanged();});
   box.querySelectorAll('[data-tsub]').forEach(b=>b.onclick=()=>{t.subject=b.dataset.tsub;tChanged();});
   box.querySelectorAll('[data-tfree]').forEach(b=>b.onclick=()=>{t.freesHomeroom=b.dataset.tfree==='1';tChanged();});
-  box.querySelectorAll('[data-tcand]').forEach(b=>b.onclick=()=>{t.candidate=b.dataset.tcand==='1';tChanged();});
+  box.querySelectorAll('[data-tcand]').forEach(b=>b.onclick=()=>{t.candidate=b.dataset.tcand!=='0';t.wish=b.dataset.tcand==='2';tChanged();});
   box.querySelectorAll('[data-tstep]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.tstep.split('|');t[k]=Math.max(0,(+t[k]||0)+(+d));tChanged();});
   $('teClose').onclick=()=>{tSel=null;renderTeacherPick();};
   $('teTT').onclick=()=>{const k=t.type==='전담'?'j:'+t.id:t.type==='담임'&&t.cls?'c:'+t.cls:'';if(!k)return alert('전담 선생님이나 학급이 정해진 담임만 시간표가 있습니다.');
@@ -2177,7 +2196,7 @@ function renderTeachersTable(){
   const all=[...S.teachers].sort(sortTeachers);
   const list=all.filter(t=>(!tFilter||(tFilter==='기타'?!['담임','전담'].includes(t.type):t.type===tFilter))&&(!q||(t.name+' '+(t.cls||'')+' '+(t.label||'')).includes(q)));
   $('tCount').textContent=list.length===all.length?all.length+'명':list.length+' / '+all.length+'명';
-  $('teacherTable').innerHTML=`<table><thead><tr><th>이름</th><th>구분</th><th>학급(담임)·이름표(전담)</th><th>담당 학년</th><th>전담 과목</th><th class="c">보결 대상</th><th class="c">담임 비움</th><th class="num">시작 횟수</th><th class="num">시작 점심</th><th></th></tr></thead><tbody>${
+  $('teacherTable').innerHTML=`<table><thead><tr><th>이름</th><th>구분</th><th>학급(담임)·이름표(전담)</th><th>담당 학년</th><th>전담 과목</th><th class="c">보결 대상</th><th class="c">보결 희망</th><th class="c">담임 비움</th><th class="num">시작 횟수</th><th class="num">시작 점심</th><th></th></tr></thead><tbody>${
     list.map(t=>`<tr data-id="${t.id}" class="${tyCls(t.type)}${t.candidate?'':' cand0'}">
       <td><input type="text" data-k="name" value="${esc(t.name)}" style="width:110px"></td>
       <td><select data-k="type">${TYPES.map(x=>`<option${x===t.type?' selected':''}>${x}</option>`).join('')}</select></td>
@@ -2185,6 +2204,7 @@ function renderTeachersTable(){
       <td>${t.type==='전담'?`<input type="text" data-k="grades" value="${t.grades.join(',')}" style="width:70px">`:''}</td>
       <td>${t.type==='전담'?`<input type="text" data-k="subject" value="${esc(t.subject||'')}" style="width:90px">`:''}</td>
       <td class="c"><input type="checkbox" data-k="candidate"${t.candidate?' checked':''}></td>
+      <td class="c"><input type="checkbox" data-k="wish"${t.wish?' checked':''}></td>
       <td class="c">${t.type==='전담'?`<input type="checkbox" data-k="freesHomeroom"${t.freesHomeroom?' checked':''}>`:''}</td>
       <td class="num"><input type="number" data-k="baseCount" value="${t.baseCount}" min="0"></td>
       <td class="num"><input type="number" data-k="baseLunch" value="${t.baseLunch}" min="0"></td>
@@ -2546,7 +2566,8 @@ function renderAll(){renderHint();renderSepLog();renderCheck();renderDash();rend
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+b.dataset.tab));
-  if(b.dataset.tab==='assign')renderHint();});
+  if(b.dataset.tab==='assign')renderHint();if(b.dataset.tab==='msgtpl')renderTpl();});
+$('tplReset').onclick=async ()=>{if(!await askOK('안내문 양식을 모두 처음 문구로 되돌릴까요?'))return;delete S.settings.tpl;save();renderTpl();renderMsg();};
 $('ckMonth').onchange=()=>{$('ckDay').value='';renderCheck();};
 {const setM=m=>{const s=$('ckMonth');if(m&&![...s.options].some(o=>o.value===m))s.add(new Option(+m.slice(0,4)+'년 '+(+m.slice(5))+'월',m),1);s.value=m;};
   const stepM=dir=>{const base=$('ckMonth').value||($('ckDay').value||iso(new Date())).slice(0,7);const d=new Date(base+'-01T00:00');d.setMonth(d.getMonth()+dir);
