@@ -620,6 +620,7 @@
     <div class="pick" id="aPick"></div>
     <div class="rrow" id="aReasonRow"><span class="lb">사유</span></div>
     <div class="rrow" id="aExtRow"></div>
+    <div class="rrow" id="aTempRow"></div>
     <div class="row" style="margin-top:12px">
       <label class="chips"><label><input type="checkbox" id="aAll" checked> 종일</label></label>
       <div class="chips" id="aPeriods"></div>
@@ -1453,9 +1454,13 @@ function buildMessages(){if(!plan||!plan.slots.length)return [];
       if(temp){L.push(`임시담임-${subText(temp)} (${rows.some(s=>s.kind==='아침')?'아침, ':''}${rows.filter(s=>s.kind!=='점심'&&s.kind!=='아침').map(s=>s.p).join(', ')}교시${rows.some(s=>s.kind==='점심')?', 점심':''})`);
         const subs=gen.filter(s=>s.kind==='전담결강'&&s.reason==='임시담임 배정'&&s.absentId===temp.subId).sort((x,y)=>x.p-y.p);
         if(subs.length){const tn=T(temp.subId)?.name||'';
-          later.push({title:`${md} ${tn} 선생님 원래 수업`,text:`${hello}
-${md} ${tn} 선생님의 임시 담임 배정으로 기존 전담 수업은 담임 보결로 대체되니 참고 부탁드립니다, 감사합니다.`
-            +'\n\n'+subs.map(s=>`${s.p}교시 ${s.cls}-${subText(s)}`).join('\n')});}}
+          // 담임이 들어가는 반은 목록으로, 담임이 결강이라 다른 선생님이 들어가는 반은 '또한 …' 문단으로
+          const isH=s=>{const u=T(s.subId);return !s.subId||(u&&u.type==='담임'&&u.cls===s.cls);},pd=lastSaved&&plan===lastSaved.plan?lastSaved.pending:pending;
+          let tx=`${hello}\n${md} ${tn} 선생님의 ${t&&t.cls?t.cls+' ':''}임시 담임 배정으로 기존 전담 수업은 담임 보결로 대체되니 참고 부탁드립니다.`;
+          const hs=subs.filter(isH);if(hs.length)tx+='\n'+hs.map(s=>`${s.p}교시 ${s.cls}-${subText(s)}`).join('\n');
+          for(const s of subs.filter(s=>!isH(s))){const H=homeroomOf(s.cls),ab=H&&pd.find(a=>a.tid===H.id&&a.from<=s.date&&a.to>=s.date&&(a.allDay||a.periods.includes(s.p))),rs=ab?(ab.reason||'').trim():'';
+            tx+=`\n\n또한 ${ab?`${s.cls} ${H.name} 선생님의 ${rs}${ro(rs)} `:''}${s.p}교시 보결은 ${subD(s)}께서 맡아주실 예정이니 참고 부탁드립니다.\n${s.p}교시 ${s.cls}-${subText(s)}`;}
+          later.push({title:`${md} ${tn} 선생님 원래 수업`,text:tx+'\n\n항상 협조 감사합니다 ^^'});}}
       else rows.forEach(s=>L.push(s.kind==='아침'?`아침-${subText(s)}`:s.kind==='점심'?`점심-${subText(s)}`:isHome?`${s.p}교시-${subText(s)}${extra(s)}`:`${s.p}교시 ${s.cls}-${subText(s)}${extra(s)}`));
       out.push({title:`${md} ${isHome?t.cls:(t?t.name:'')} 보결`,text:L.join('\n')});}
     out.push(...later.splice(0));
@@ -1623,7 +1628,7 @@ function initEasy(){let fi=0;try{fi=+localStorage.getItem('bogyeol-font')||0;}ca
     else m.textContent=hit.length?hit.length+'명: '+hit.slice(0,5).map(t=>t.name).join(', ')+(hit.length>5?' …':'')+' — 더 입력하세요':'찾는 이름이 없습니다';};
   $('aFind').addEventListener('input',find);$('aFind').addEventListener('compositionend',find);
   $('aFind').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find();}});
-  $('aTeacher').addEventListener('change',()=>{$('aFind').value='';$('aFindMsg').textContent='';});
+  $('aTeacher').addEventListener('change',()=>{$('aFind').value='';$('aFindMsg').textContent='';curTemp={temp:'',pins:[],noHome:[]};renderTempRow();});
   // 날짜 바로 고르기
   document.querySelectorAll('[data-qd]').forEach(b=>b.onclick=e=>{e.preventDefault();const today=iso(new Date());const v=b.dataset.qd==='0'?today:nextSchoolDay(today);$('aFrom').value=$('aTo').value=v;toast(fmtDate(v)+'로 정했습니다');});
 }
@@ -1644,6 +1649,15 @@ function renderPick(){const box=$('aPick');if(!box)return;const cur=$('aTeacher'
 /* 사유 버튼 */
 const REASONS=['출장','병가','연가','공가','특별휴가','가족돌봄휴가','조퇴','외출','기타'];let curReason='출장';
 let curExt='';
+let curTemp={temp:'',pins:[],noHome:[]}; // 임시담임 지정(종일 결강인 담임만)
+function renderTempRow(){const row=$('aTempRow');if(!row)return;const t=T($('aTeacher').value);
+  if(!t||t.type!=='담임'){row.style.display='none';return;}row.style.display='';
+  const opts=S.teachers.filter(x=>x!==t&&x.candidate!==false&&!['영양','교감','교장'].includes(x.type)).map(x=>`<option value="${x.id}"${x.id===curTemp.temp?' selected':''}>${esc(x.name)} (${esc(desc(x))})</option>`).join('');
+  row.innerHTML=`<span class="lb">임시담임</span><select id="aTemp" style="font-size:16px;padding:8px 10px"><option value="">자동으로 고르기</option>${opts}</select>
+    ${curTemp.temp?tempTxt({temp:curTemp.temp,pins:curTemp.pins,noHome:curTemp.noHome}).replace(/^ · /,' '):''}${curTemp.pins.length||curTemp.noHome.length?' <button type="button" class="btn sm" id="aTempPinClr">교시 지정 지우기</button>':''}
+    <span class="muted" style="font-size:13px">종일 결강일 때만 씁니다</span>`;
+  $('aTemp').onchange=()=>{curTemp={temp:$('aTemp').value,pins:[],noHome:[]};renderTempRow();setTimeout(aSummary);};
+  if($('aTempPinClr'))$('aTempPinClr').onclick=()=>{curTemp.pins=[];curTemp.noHome=[];renderTempRow();};}
 function renderExtRow(){const row=$('aExtRow');if(!row)return;const l=shortTs();const own=curExt&&!l.includes(curExt);
   row.innerHTML='<span class="lb">단기 강사</span>'+`<button type="button" class="pk${!curExt?' on':''}" data-ex="">오지 않음 (학교에서 보결)</button>`
     +l.map(n=>`<button type="button" class="pk${curExt===n?' on':''}" data-ex="${esc(n)}">${esc(n)} 강사님</button>`).join('')
@@ -1749,7 +1763,7 @@ function renderMP(){const out=$('mpOut');if(!out)return;const r=parseReq($('mpTe
     toast(n+'건 결강을 등록했습니다. 더 없으면 [자동 배정 →]을 누르세요.',3200);setTimeout(()=>$('pendingWrap').scrollIntoView({behavior:'smooth',block:'center'}),50);};
   $('mpFill').onclick=()=>{const a=r.items[0];$('aTeacher').value=a.tid;$('aTeacher').dispatchEvent(new Event('change'));
     $('aFrom').value=a.from;$('aTo').value=a.to;$('aFrom').dispatchEvent(new Event('change',{bubbles:true}));$('aTo').value=a.to;
-    curExt=a.ext||'';renderExtRow();
+    curExt=a.ext||'';renderExtRow();curTemp={temp:a.temp||'',pins:a.pins||[],noHome:a.noHome||[]};renderTempRow();
     if(REASONS.includes(a.reason)){curReason=a.reason;}else{curReason='기타';renderReason.etc=a.reason;}$('aReason').value=curReason;renderReason();
     $('aAll').checked=a.allDay;$('aPeriods').querySelectorAll('input').forEach(i=>i.checked=!a.allDay&&a.periods.includes(+i.value));
     setTimeout(aSummary);if(r.items.length>1)toast('첫 번째 선생님만 채웠습니다. 나머지는 [이대로 결강 등록]을 쓰세요.',3000);
@@ -1820,8 +1834,9 @@ function initAssign(){initDayNav();initSepPick();renderReason();renderExtRow();
     if(!allDay&&!periods.length)return alert('교시를 하나 이상 고르세요.');
     if(curReason==='기타'&&!$('aReasonEtc').value.trim()){alert('기타 사유를 적어 주세요.');$('aReasonEtc').focus();return;}
     const dup=dupAbs(tid,from,to);if(dup&&!await askOK(dup+'\n그래도 추가할까요?'))return;
-    pending.push({id:uid(),tid,from,to,allDay,periods:allDay?[]:periods,reason:reasonVal(),ext:curExt||undefined,lunch:T(tid)?.type==='담임'&&$('aLunch').checked,morning:T(tid)?.type==='담임'&&$('aMorning').checked});
-    plan=null;lastSaved=null;renderPending();renderPlan();
+    pending.push({id:uid(),tid,from,to,allDay,periods:allDay?[]:periods,reason:reasonVal(),ext:curExt||undefined,lunch:T(tid)?.type==='담임'&&$('aLunch').checked,morning:T(tid)?.type==='담임'&&$('aMorning').checked,
+      ...(curTemp.temp&&T(tid)?.type==='담임'&&allDay?{temp:curTemp.temp,pins:curTemp.pins,noHome:curTemp.noHome}:{})});
+    plan=null;lastSaved=null;renderPending();renderPlan();curTemp={temp:'',pins:[],noHome:[]};
     $('aTeacher').value='';$('aFind').value='';$('aFindMsg').textContent='';curExt='';renderExtRow();syncLunchChip();renderPick();
     toast((T(tid)?.name||'')+' 선생님 결강을 등록했습니다. 다른 선생님도 빠지면 이어서 등록하고, 없으면 [자동 배정 →]을 누르세요.',3200);};
   $('sPeriods').innerHTML=[1,2,3,4,5,6].map(p=>`<label><input type="checkbox" value="${p}" disabled> ${p}교시</label>`).join('');
