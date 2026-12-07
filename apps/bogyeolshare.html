@@ -142,6 +142,7 @@
   .mpwho select{font-size:16px;padding:8px 10px;min-width:200px}.mpwho select.need{outline:3px solid #f59e0b;background:#fffbeb}
   .mpchip{display:inline-flex;align-items:center;gap:4px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:999px;padding:4px 6px 4px 12px;margin:2px 6px 2px 0;font-weight:700}
   .mpchip small{color:var(--muted);font-weight:400}.mpchip button{border:0;background:#fff;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:14px;color:#b91c1c}
+  .tag.tmpd{background:#ecfeff;color:#0e7490;border:1px solid #a5f3fc}
   .draftlist{margin:10px 0;padding:10px 12px;border:1px solid #c7d2fe;border-radius:12px;background:#f5f7ff}
   .draftlist .dl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e0e7ff}.draftlist .dl:first-of-type{margin-top:6px}
   .draftlist .dl .t{font-weight:700}.draftlist .dl .muted{font-size:13px}.draftlist .dl .btn:first-of-type,.draftlist .dl .tag{margin-left:auto}.draftlist .dl.on{background:#eef2ff;border-radius:8px;padding-left:8px}
@@ -1083,6 +1084,8 @@ function candidates(slot){
    .sort((a,b)=>(!!a.busy-!!b.busy)||a.tier-b.tier||a.cnt-b.cnt||a.ord-b.ord||sortTeachers(a.t,b.t));}
 
 /* ================= 배정 ================= */
+function pinOf(a,p,cls){const hit=L=>(L||[]).find(x=>x.p===p&&(!x.cls||x.cls===cls));const pn=hit(a.pins);
+  if(pn&&T(pn.sub))return {subId:pn.sub,fixed:true,why:'요청대로'};return hit(a.noHome)?{noHome:true}:{};}
 function buildPlan(manual){
   plan={slots:[],notes:[],manual:!!manual};
   const slots=plan.slots,notes=plan.notes;
@@ -1111,7 +1114,7 @@ function buildPlan(manual){
       else mine.forEach(s=>s.rule=rule);
       // 임시담임
       if(a.allDay){
-        const tmp=manual||a.ext?null:pickTemp(t,dates);
+        const tmp=manual||a.ext?null:(a.temp&&T(a.temp)?T(a.temp):pickTemp(t,dates)); // 요청에 임시담임이 정해져 있으면 그 선생님
         if(rule==='D'&&!manual)notes.push(['warn',`${t.name} ${dates.length}일 결강: 3일 이상은 강사 배정이 원칙입니다. 강사를 못 구한 경우의 임시담임 안을 보여 줍니다.`]);
         if(tmp){mine.forEach(s=>{s.subId=tmp.id;s.fixed=true;s.why='임시담임';});
           {const p4=mine.filter(s=>lowP4(tmp,s));p4.forEach(s=>{s.subId=null;s.fixed=false;s.why='';s.rule='B';});
@@ -1121,7 +1124,7 @@ function buildPlan(manual){
             for(let p=1;p<=6;p++){const c=cell(tmp.id,p,d,ds);if(!c||!c.cls||c.tag==='담임')continue;if(c.cls&&p>classPeriods(c.cls,d,ds))continue;
               if(c.cls===t.cls)continue; // 원래 그 반 수업 → 그대로
               slots.push({id:uid(),kind:'전담결강',rule:'J',date:ds,p,cls:c.cls,subject:c.cls?(TAGMAP[c.tag]||c.tag||tmp.subject||''):c.raw,
-                absentId:tmp.id,absentName:tmp.name,reason:'임시담임 배정',manual:!c.cls,raw:c.raw});}}
+                absentId:tmp.id,absentName:tmp.name,reason:'임시담임 배정',manual:!c.cls,raw:c.raw,...pinOf(a,p,c.cls)});}}
         }else{mine.forEach(s=>s.rule='B');if(!manual&&!a.ext)notes.push(['bad',`${t.cls} 임시담임으로 보낼 전담교사가 없어 시간별 보결로 배정했습니다.`]);}
         if(a.morning)for(const ds of dates)if(classPeriods(t.cls,dayIdx(ds),ds)>0)
           slots.push({id:uid(),kind:'아침',rule:'M',date:ds,p:0,cls:t.cls,subject:'아침지도 '+winTxt(morningWin()),absentId:t.id,absentName:t.name,reason:a.reason,tempId:tmp?.id});
@@ -1154,6 +1157,7 @@ function buildPlan(manual){
     if(s.fixed||s.kind==='점심'||s.kind==='아침')continue;
     if(s.manual){s.subId=null;s.why='동아리 등 — 직접 정하세요';continue;}
     let list=candidates(s).filter(x=>!x.busy&&x.tier<99);
+    if(s.noHome)list=list.filter(x=>!(x.t.type==='담임'&&x.t.cls===s.cls)); // 요청: 그 반 담임 말고 따로
     if(s.kind==='분리'){const cap=+S.settings.sepDailyMax||0;
       const sepN=id=>slots.filter(x=>x!==s&&x.kind==='분리'&&x.subId===id&&x.date===s.date).length+S.log.filter(l=>l.kind==='분리'&&l.subId===id&&l.date===s.date).length;
       if(cap){const L=list.filter(x=>sepN(x.t.id)<cap);if(L.length)list=L;else if(list.length)list[0].why+=' · 분리지도 하루 상한 초과';}
@@ -1520,7 +1524,7 @@ function renderPending(){renderPick();setTimeout(aSummary);saveDraft();
   $('pendingList').innerHTML=`<table style="margin-top:8px"><thead><tr><th>결강 교사</th><th>기간</th><th>교시</th><th>사유</th><th>점심</th><th></th></tr></thead><tbody>${
     pending.map(a=>{const t=T(a.tid);return `<tr><td>${a.kind==='분리'?`<span class="tag S">분리조치</span> ${clsTag(a.cls)} ${esc(a.stu||'')} 학생`:`${esc(t?.name)} <span class="muted">${esc(desc(t))}</span>`}</td>
       <td>${fmtDate(a.from)}${a.to!==a.from?' ~ '+fmtDate(a.to):''}</td><td>${a.allDay?'종일':a.periods.join(', ')+'교시'}</td>
-      <td>${rsnTag(a.reason)}${a.ext?` <span class="tag EX">단기 강사 ${esc(a.ext)}</span>`:''}</td><td>${a.lunch?'○':''}</td><td><button class="btn sm danger" data-del="${a.id}">빼기</button></td></tr>`;}).join('')}</tbody></table>`;
+      <td>${rsnTag(a.reason)}${a.ext?` <span class="tag EX">단기 강사 ${esc(a.ext)}</span>`:''}${tempTxt(a)}</td><td>${a.lunch?'○':''}</td><td><button class="btn sm danger" data-del="${a.id}">빼기</button></td></tr>`;}).join('')}</tbody></table>`;
   $('pendingList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{pending=pending.filter(a=>a.id!==b.dataset.del);plan=null;renderPending();renderPlan();});
   renderSteps();
 }
@@ -1652,7 +1656,22 @@ function renderReason(){const row=$('aReasonRow');
   row.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{curReason=b.dataset.rs;$('aReason').value=curReason;renderReason();if(curReason==='기타')$('aReasonEtc').focus();aSummary();});
   $('aReasonEtc').oninput=()=>{renderReason.etc=$('aReasonEtc').value;aSummary();};}
 /* ===== 메신저 글 읽기 ===== */
+// 임시담임 지정: "○○○ 임시담임으로" 또는 결강 선생님 뒤에 나온 "△△△ 선생님 보결 배당"(교시 지정이 아닌 것)
+function findTemp(txt){return S.teachers.find(t=>{if(new RegExp(t.name+'\\s*(?:선생님)?\\s*(?:을|를|이|가|께서)?\\s*임시\\s*담임').test(txt))return true;
+  return [...txt.matchAll(new RegExp(t.name+'\\s*(?:선생님)?\\s*(?:을|를|으로|로)?\\s*보결\\s*(?:배당|배정|부탁|으로|로)','g'))].some(m=>
+    !/[1-6]\s*교시[^,.]{0,12}$/.test(txt.slice(Math.max(0,m.index-20),m.index))&&S.teachers.some(o=>o!==t&&txt.slice(0,m.index).includes(o.name)));});}
 function parseReq(raw,pick){raw=(raw||'').split('\n').filter(l=>!/받는\s*사람/.test(l)).join('\n'); // 쪽지 머리의 받는 사람(나)은 결강 교사가 아님
+  const W=parseOne(raw,pick);if(!W)return null;
+  // "1. … 2. …"처럼 번호 매긴 글은 줄마다 결강이 달라서 따로 읽음(날짜·임시담임은 글 전체에서)
+  const blocks=[];raw.split('\n').forEach(l=>{if(/^\s*[1-9]\s*[.)]\s/.test(l))blocks.push(l);else if(blocks.length)blocks[blocks.length-1]+=' '+l;});
+  let R=W;
+  if(blocks.length>=2&&!Array.isArray(pick)){const rs=blocks.map(b=>parseOne(b,null,{temp:W.temp,uds:W.uds})).filter(Boolean);
+    R={items:rs.flatMap(r=>r.items),notes:[...new Set(rs.flatMap(r=>r.notes))],tids:[...new Set(rs.flatMap(r=>r.tids))],pins:rs.flatMap(r=>r.pins),noHome:rs.flatMap(r=>r.noHome),temp:W.temp};
+    R.items.forEach(a=>{if(a.temp){a.pins=R.pins;a.noHome=R.noHome;}});R.ok=R.items.length>0;
+    if(R.items.length)R.notes=R.notes.filter(n=>!/선생님이 없습니다/.test(n));R.notes.unshift('번호마다 따로 읽었습니다.');}
+  if(R.items.some(a=>a.temp))R.notes.push(R.temp.name+' 선생님은 결강이 아니라 임시담임으로 읽었습니다.'+(R.pins.length||R.noHome.length?' 그 선생님의 원래 수업은 글에 적힌 대로 맞춥니다.':''));
+  return R;}
+function parseOne(raw,pick,ctx){
   const txt=(raw||'').replace(/\s+/g,' ').trim();const notes=[];if(!txt)return null;
   const now=new Date(),Y=now.getFullYear(),M=now.getMonth()+1;
   const mkDate=(m,d)=>{let y=Y;if(m<M-6)y++;else if(m>M+6)y--;const dt=new Date(y,m-1,d);return dt.getMonth()===m-1?iso(dt):null;};
@@ -1664,14 +1683,27 @@ function parseReq(raw,pick){raw=(raw||'').split('\n').filter(l=>!/받는\s*사�
   for(const m of txt.matchAll(/(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일(?!\s*(?:간|동안))/g)){const mo=m[1]?+m[1]:lastM;if(!mo){const v=guessM(+m[2]);if(v){ds.push(v);if(wdW<0)notes.push('월이 없어 '+fmtDate(v)+'로 봤습니다.');}continue;}lastM=mo;const v=mkDate(mo,+m[2]);if(v)ds.push(v);}
   for(const m of txt.matchAll(/(?<![\d-])(\d{1,2})\s*[\/.]\s*(\d{1,2})(?![\d교])/g)){const v=mkDate(+m[1],+m[2]);if(v)ds.push(v);}
   const t0=iso(now);if(/오늘/.test(txt))ds.push(t0);if(/내일/.test(txt))ds.push(stepSchoolDay(t0,1));if(/모레/.test(txt))ds.push(stepSchoolDay(stepSchoolDay(t0,1),1));
-  const uds=[...new Set(ds)].sort();
+  let uds=[...new Set(ds)].sort();if(!uds.length&&ctx&&ctx.uds.length)uds=ctx.uds;
   if(!uds.length)notes.push('날짜를 못 찾았습니다. 아래 날짜 칸에서 골라 주세요.');
   const range=uds.length>1&&/~|부터|까지|에서/.test(txt);
   // 선생님: 이름(긴 이름 먼저) → 없으면 학급 담임
   const used=[];const ts=[];
+  // "○○○ 선생님 임시담임으로" → 결강이 아니라 임시담임 지정
+  const temp=ctx?ctx.temp:findTemp(txt);
+  // "2-6반 담임교사 출장" → 그 반 담임이 결강(이름이 교시 지정에 나와도)
+  const hmAbs=[...txt.matchAll(/([1-6])\s*-\s*(\d{1,2})\s*반?\s*(?:의\s*)?담임/g)].map(m=>homeroomOf(m[1]+'-'+m[2])).filter(Boolean);
+  // "2-6반은 4교시는 ○○○ 수업을 △△△로, 5교시는 따로 …" → 그 교시 맡을 선생님 / 담임 말고 다른 선생님
+  const pins=[],noHome=[],pinSeg=[];
+  for(const m of txt.matchAll(/([1-6])\s*교시([^,.\n]*)/g)){const seg=m[2],p=+m[1];
+    const before=txt.slice(Math.max(0,txt.lastIndexOf('. ',m.index)),m.index),cm=[...before.matchAll(/([1-6])\s*-\s*(\d{1,2})/g)].pop(),cls=cm?cm[1]+'-'+cm[2]:'';
+    const sub=S.teachers.find(t=>t!==temp&&new RegExp(t.name+'\\s*(?:선생님)?\\s*(?:으로|로|보결(?:로)?)(?![가-힣])').test(seg));
+    if(sub&&temp){pins.push({p,cls,sub:sub.id});pinSeg.push(m[0]);}
+    else if(temp&&/따로|다른\s*선생/.test(seg)){noHome.push({p,cls});pinSeg.push(m[0]);}}
+  const skip=new Set([temp?.id,...(temp?pins.map(x=>x.sub):[])].filter(id=>id&&!hmAbs.some(t=>t.id===id))); // 교시 지정은 임시담임 요청일 때만
   if(Array.isArray(pick))pick.filter(T).forEach((id,i)=>ts.push({t:T(id),at:i}));else{
-  [...S.teachers].sort((a,b)=>b.name.length-a.name.length).forEach(t=>{let i=txt.indexOf(t.name);while(i>=0){if(!used.some(([a,b])=>i<b&&i+t.name.length>a)){used.push([i,i+t.name.length]);if(!ts.some(x=>x.t===t))ts.push({t,at:i});break;}i=txt.indexOf(t.name,i+1);}});
+  [...S.teachers].sort((a,b)=>b.name.length-a.name.length).forEach(t=>{if(skip.has(t.id))return;let i=txt.indexOf(t.name);while(i>=0){if(!used.some(([a,b])=>i<b&&i+t.name.length>a)){used.push([i,i+t.name.length]);if(!ts.some(x=>x.t===t))ts.push({t,at:i});break;}i=txt.indexOf(t.name,i+1);}});
   if(!ts.length)for(const m of txt.matchAll(/(?<![\d])([1-6])\s*(?:-|학년\s*)\s*(\d{1,2})(?:\s*반)?(?!\s*교시)(?!\d)/g)){const H=homeroomOf(m[1]+'-'+m[2]);if(H&&!ts.some(x=>x.t===H))ts.push({t:H,at:m.index});else if(!H)notes.push(m[1]+'-'+m[2]+' 담임을 명단에서 못 찾았습니다.');}}
+  if(!Array.isArray(pick))hmAbs.forEach(t=>{if(t!==temp&&!ts.some(x=>x.t===t))ts.push({t,at:txt.indexOf('담임')});});
   ts.sort((a,b)=>a.at-b.at);
   if(!ts.length)notes.push('선생님이 없습니다. 위 [＋ 선생님 고르기]에서 골라 주세요.');
   // 사유
@@ -1679,29 +1711,32 @@ function parseReq(raw,pick){raw=(raw||'').split('\n').filter(l=>!/받는\s*사�
   let reason='',ri=1e9;RS.forEach(([k,v])=>{const i=txt.indexOf(k);if(i>=0&&i<ri){ri=i;reason=v;}});
   if(!reason)notes.push('사유를 못 찾아 \'기타\'로 두었습니다. 필요하면 고쳐 주세요.');
   // 교시
+  let ptxt=txt;pinSeg.forEach(s=>ptxt=ptxt.replace(s,' '));
   let periods=null,pnote='';const g=ts[0]&&ts[0].t.type==='담임'?grade(ts[0].t.cls)||3:3,la=lunchAfter(g);
-  const rg=txt.match(/([1-6])\s*(?:~|-|부터)\s*([1-6])\s*교시/);
+  const rg=ptxt.match(/([1-6])\s*(?:~|-|부터)\s*([1-6])\s*교시/);
   if(rg){const a=+rg[1],b=+rg[2];periods=[];for(let p=Math.min(a,b);p<=Math.max(a,b);p++)periods.push(p);}
-  else if(/([1-6])\s*교시\s*부터/.test(txt)){const a=+txt.match(/([1-6])\s*교시\s*부터/)[1];periods=[];for(let p=a;p<=6;p++)periods.push(p);}
-  else if(/([1-6])\s*교시\s*까지/.test(txt)){const b=+txt.match(/([1-6])\s*교시\s*까지/)[1];periods=[];for(let p=1;p<=b;p++)periods.push(p);}
-  else{const ps=[];for(const m of txt.matchAll(/((?:[1-6]\s*[,·.、]\s*)*[1-6])\s*교시/g))m[1].split(/[^1-6]+/).filter(Boolean).forEach(x=>ps.push(+x));if(ps.length)periods=[...new Set(ps)].sort();}
-  if(!periods&&/오전/.test(txt)){periods=[];for(let p=1;p<=la;p++)periods.push(p);pnote='\'오전\'이라 '+periods.join(', ')+'교시로 봤습니다.';}
-  if(!periods&&/오후/.test(txt)){periods=[];for(let p=la+1;p<=6;p++)periods.push(p);pnote='\'오후\'라 '+periods.join(', ')+'교시로 봤습니다.';}
+  else if(/([1-6])\s*교시\s*부터/.test(ptxt)){const a=+ptxt.match(/([1-6])\s*교시\s*부터/)[1];periods=[];for(let p=a;p<=6;p++)periods.push(p);}
+  else if(/([1-6])\s*교시\s*까지/.test(ptxt)){const b=+ptxt.match(/([1-6])\s*교시\s*까지/)[1];periods=[];for(let p=1;p<=b;p++)periods.push(p);}
+  else{const ps=[];for(const m of ptxt.matchAll(/((?:[1-6]\s*[,·.、]\s*)*[1-6])\s*교시/g))m[1].split(/[^1-6]+/).filter(Boolean).forEach(x=>ps.push(+x));if(ps.length)periods=[...new Set(ps)].sort();}
+  if(!periods&&/오전/.test(ptxt)){periods=[];for(let p=1;p<=la;p++)periods.push(p);pnote='\'오전\'이라 '+periods.join(', ')+'교시로 봤습니다.';}
+  if(!periods&&/오후/.test(ptxt)){periods=[];for(let p=la+1;p<=6;p++)periods.push(p);pnote='\'오후\'라 '+periods.join(', ')+'교시로 봤습니다.';}
   if(!periods&&reason==='조퇴'){periods=[];for(let p=la+1;p<=6;p++)periods.push(p);pnote='조퇴인데 교시가 없어 점심 뒤('+periods.join(', ')+'교시)로 봤습니다. 다르면 고쳐 주세요.';}
-  if(!periods&&!/종일|하루|전일|온종일/.test(txt)&&uds.length)pnote='교시가 없어 종일로 봤습니다.';
+  if(!periods&&!/종일|하루|전일|온종일/.test(ptxt)&&uds.length)pnote='교시가 없어 종일로 봤습니다.';
   if(pnote)notes.push(pnote);
   const spans=!uds.length?[]:range?[[uds[0],uds.at(-1)]]:uds.map(d=>[d,d]);
-  const items=[];ts.forEach(({t})=>spans.forEach(([from,to])=>items.push({tid:t.id,from,to,allDay:!periods,periods:periods||[],reason:reason||'기타'})));
+  const items=[];ts.forEach(({t})=>spans.forEach(([from,to])=>items.push({tid:t.id,from,to,allDay:!periods,periods:periods||[],reason:reason||'기타',...(temp&&t.type==='담임'&&!periods&&t!==temp?{temp:temp.id,pins,noHome}:{})})));
   spans.forEach(([a,b])=>{if(!schoolDays(a,b).length)notes.push(fmtDate(a)+(a!==b?' ~ '+fmtDate(b):'')+'은 수업일이 아닙니다(주말·휴일·방학).');});
   let ext='';const sl=shortTs();for(const n of sl)if(txt.includes(n)){ext=n;break;}
   if(!ext){const m=txt.match(/강사\s*([가-힣]{2,4}?)\s*(?:선생|강사님)/);if(m&&!S.teachers.some(t=>t.name===m[1])){ext=m[1];notes.push(ext+' 강사님은 단기 강사 명단에 없습니다. 교사 설정에서 넣어 두면 다음부터 바로 알아봅니다.');}}
   if(ext)items.forEach(a=>a.ext=ext);
   else if(/강사/.test(txt)&&/미배정|안\s*오|못\s*오|없/.test(txt))notes.push('단기 강사가 오지 않아 학교 선생님으로 보결을 짭니다.');
-  return {items,notes,ok:items.length>0,tids:ts.map(x=>x.t.id)};}
+  return {items,notes,ok:items.length>0,tids:ts.map(x=>x.t.id),temp,uds,pins,noHome};}
+function tempTxt(a){if(!a.temp)return '';const nm=id=>esc(T(id)?.name||'');
+  return ` · <span class="tag tmpd">임시담임 ${nm(a.temp)}</span>`+(a.pins||[]).map(x=>` <span class="tag tmpd">${x.cls?x.cls+' ':''}${x.p}교시 → ${nm(x.sub)}</span>`).join('')+(a.noHome||[]).map(x=>` <span class="tag tmpd">${x.cls?x.cls+' ':''}${x.p}교시 → 다른 선생님</span>`).join('');}
 function renderMP(){const out=$('mpOut');if(!out)return;const r=parseReq($('mpText').value,renderMP.pick);
   if(!r){out.innerHTML='';renderMP.pick=null;return;}
   const opts=[...$('aTeacher').options].filter(o=>o.value).map(o=>`<option value="${o.value}">${esc(o.text)}</option>`).join('');
-  out.innerHTML=`<div class="mpres"><div class="it mpwho"><span class="k">선생님</span> ${r.tids.map(id=>`<span class="mpchip">${esc(T(id).name)} <small>${esc(desc(T(id)))}</small><button type="button" data-mprm="${id}" title="빼기">✕</button></span>`).join('')}<select id="mpWho" class="${r.tids.length?'':'need'}"><option value="">＋ 선생님 ${r.tids.length?'더하기':'고르기'}</option>${opts}</select> <span class="muted">글에 이름이 없거나 잘못 읽었으면 여기서 더하거나 빼세요</span></div>${r.items.length?r.items.map(a=>{const t=T(a.tid);return `<div class="it"><span class="k">읽은 내용</span> <b>${esc(t.name)}</b> <span class="muted">${esc(desc(t))}</span> · <b>${fmtDate(a.from)}${a.to!==a.from?' ~ '+fmtDate(a.to):''}</b> · ${a.allDay?'종일':a.periods.join(', ')+'교시'} · ${rsnTag(a.reason)}${a.ext?` · <span class="tag EX">단기 강사 ${esc(a.ext)}</span>`:''}</div>`;}).join(''):'<div class="bad">결강으로 읽을 수 있는 내용이 없습니다.</div>'}
+  out.innerHTML=`<div class="mpres"><div class="it mpwho"><span class="k">선생님</span> ${r.tids.map(id=>`<span class="mpchip">${esc(T(id).name)} <small>${esc(desc(T(id)))}</small><button type="button" data-mprm="${id}" title="빼기">✕</button></span>`).join('')}<select id="mpWho" class="${r.tids.length?'':'need'}"><option value="">＋ 선생님 ${r.tids.length?'더하기':'고르기'}</option>${opts}</select> <span class="muted">글에 이름이 없거나 잘못 읽었으면 여기서 더하거나 빼세요</span></div>${r.items.length?r.items.map(a=>{const t=T(a.tid);return `<div class="it"><span class="k">읽은 내용</span> <b>${esc(t.name)}</b> <span class="muted">${esc(desc(t))}</span> · <b>${fmtDate(a.from)}${a.to!==a.from?' ~ '+fmtDate(a.to):''}</b> · ${a.allDay?'종일':a.periods.join(', ')+'교시'} · ${rsnTag(a.reason)}${a.ext?` · <span class="tag EX">단기 강사 ${esc(a.ext)}</span>`:''}${tempTxt(a)}</div>`;}).join(''):'<div class="bad">결강으로 읽을 수 있는 내용이 없습니다.</div>'}
     ${r.notes.map(n=>`<div class="w">⚠ ${esc(n)}</div>`).join('')}
     <div class="acts">${r.ok?`<button type="button" class="btn addbig" id="mpAdd">✔ 이대로 결강 등록${r.items.length>1?' ('+r.items.length+'건)':''}</button><button type="button" class="btn big" id="mpFill">✎ 아래 입력칸에 채워서 고치기</button>`:''}<button type="button" class="btn big" id="mpClear">지우기</button></div></div>`;
   $('mpWho').onchange=()=>{const v=$('mpWho').value;if(v&&!r.tids.includes(v))renderMP.pick=[...r.tids,v];renderMP();};
